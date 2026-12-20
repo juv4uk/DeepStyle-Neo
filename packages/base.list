@@ -10,7 +10,6 @@
 
 # --- a/: основа системи ---
 a/aaa_base
-a/aaa_elflibs
 a/bash
 a/bin
 a/bzip2
@@ -23,7 +22,7 @@ a/etc
 a/file
 a/findutils
 a/gawk
-a/glibc-solibs
+a/aaa_glibc-solibs
 a/grep
 a/gzip
 a/kbd
@@ -43,7 +42,7 @@ a/sysvinit
 a/sysvinit-functions
 a/sysvinit-scripts
 a/tar
-a/udev
+a/eudev
 a/util-linux
 a/xfsprogs
 a/xz
@@ -81,7 +80,7 @@ x/xterm
 #? xfce/mousepad
 
 # --- українська мова з коробки ---
-#? a/glibc-i18n
+a/glibc-i18n
 #? x/font-bh-ttf
 #? x/dejavu-fonts-ttf
 #? ap/man-pages
