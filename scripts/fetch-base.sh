@@ -59,7 +59,14 @@ while IFS= read -r line; do
   fi
   [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
   mkdir -p "$out/tree/$series"
-  if [ -f "$out/tree/$series/$file" ]; then got=$((got + 1)); continue; fi
+  if [ -f "$out/tree/$series/$file" ]; then
+    # Файл уже є (повторний прогін) - у маніфест він усе одно мусить потрапити,
+    # інакше облік розходиться зі списком.
+    size=$(wc -c < "$out/tree/$series/$file" | tr -d ' ')
+    sum=$(sha256sum "$out/tree/$series/$file" | cut -d' ' -f1)
+    printf '%s\t%s\t%s\t%s\n' "$series" "$file" "$size" "$sum" >> "$out/manifest.txt"
+    got=$((got + 1)); continue
+  fi
 
   url="$mirror/slackware64/$series/$file"
   if ! curl -fsSL "$url" -o "$out/tree/$series/$file" 2>/dev/null; then
@@ -88,5 +95,8 @@ while IFS= read -r line; do
   got=$((got + 1))
 done < packages/base.list
 
-echo "FETCH_BASE packages=$got missing=$missing"
+lines=$(wc -l < "$out/manifest.txt" | tr -d ' ')
+echo "FETCH_BASE packages=$got missing=$missing manifest=$lines"
 [ "$missing" -eq 0 ] || exit 1
+[ "$lines" -eq "$got" ] || {
+  echo "ПОМИЛКА: у маніфесті $lines рядків на $got пакетів" >&2; exit 1; }
