@@ -31,7 +31,14 @@ list=${2:-packages/base.list}
 [ -f "$list" ] || { echo "ПОМИЛКА: немає $list" >&2; exit 2; }
 
 # PACKAGES.TXT містить рядки "PACKAGE NAME:  a/bash-5.2.026-x86_64-1.txz"
-names=$(grep -E '^PACKAGE NAME:' "$pkgs" | sed 's/^PACKAGE NAME:[[:space:]]*//' | sed 's/\.t[gbx]z$//' | sed 's/-[^-]*-[^-]*-[^-]*$//' | sort -u)
+# Серію (a/, xap/ ...) з обох боків прибираємо: у дереві вона є, у списку теж,
+# а порівнюємо тільки ім'я.
+names=$(grep -E '^PACKAGE NAME:' "$pkgs" \
+  | sed 's/^PACKAGE NAME:[[:space:]]*//' \
+  | sed 's/\.t[gbx]z$//' \
+  | sed 's/-[^-]*-[^-]*-[^-]*$//' \
+  | sed 's#^[^/]*/##' \
+  | sort -u)
 
 missing=0
 checked=0
