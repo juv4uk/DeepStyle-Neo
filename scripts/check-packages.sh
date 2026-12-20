@@ -54,6 +54,12 @@ while IFS= read -r line; do
   esac
   pkg=$(printf '%s' "$line" | tr -d ' ')
   [ -n "$pkg" ] || continue
+  # Пакет - це рівно "серія/назва". Усе інше (порожній "#", текст коментаря)
+  # не пакет, інакше ратчет валиться на власних комментарях.
+  case $pkg in
+    */*) ;;
+    *) continue ;;
+  esac
   name=${pkg#*/}
   if [ "$mark" = "ok" ]; then
     checked=$((checked + 1))
