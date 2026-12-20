@@ -32,7 +32,11 @@ bb=$(command -v busybox || true)
 
 initrd_dir="$out/initrd-tree"
 rm -rf "$initrd_dir"
-mkdir -p "$initrd_dir/bin" "$initrd_dir/proc" "$initrd_dir/sys" "$initrd_dir/dev" "$initrd_dir/newroot"
+# busybox --install -s ставить посилання в /bin, /sbin, /usr/bin, /usr/sbin -
+# без цих тек він сипле "No such file or directory" і не ставить жодного аплета,
+# а тоді init не має навіть sh і помирає з панікою.
+mkdir -p "$initrd_dir/bin" "$initrd_dir/sbin" "$initrd_dir/usr/bin" "$initrd_dir/usr/sbin" \
+         "$initrd_dir/proc" "$initrd_dir/sys" "$initrd_dir/dev" "$initrd_dir/newroot"
 cp "$bb" "$initrd_dir/bin/busybox"
 mkdir -p "$initrd_dir/lib/modules"
 cp -a "$root/lib/modules/$kver" "$initrd_dir/lib/modules/" 2>/dev/null || \
@@ -41,16 +45,14 @@ cp -a "$root/lib/modules/$kver" "$initrd_dir/lib/modules/" 2>/dev/null || \
 cat > "$initrd_dir/init" <<'INIT'
 #!/bin/busybox sh
 /bin/busybox --install -s
-mount -t proc proc /proc
-mount -t sysfs sys /sys
-mount -t devtmpfs dev /dev 2>/dev/null
-modprobe sr_mod 2>/dev/null
-modprobe isofs 2>/dev/null
-modprobe ata_piix 2>/dev/null
-modprobe ata_generic 2>/dev/null
+BB=/bin/busybox
+$BB mount -t proc proc /proc
+$BB mount -t sysfs sys /sys
+$BB mount -t devtmpfs dev /dev 2>/dev/null
+for m in sr_mod isofs ata_piix ata_generic; do $BB modprobe "$m" 2>/dev/null; done
 echo "WSM-Neo initrd: монтую /dev/sr0"
-mount -t iso9660 -o ro /dev/sr0 /newroot || {
-  echo "WSM-Neo initrd: не вдалося змонтувати корінь"; exec sh; }
+$BB mount -t iso9660 -o ro /dev/sr0 /newroot || {
+  echo "WSM-Neo initrd: не вдалося змонтувати корінь"; exec $BB sh; }
 exec switch_root /newroot /sbin/init
 INIT
 chmod +x "$initrd_dir/init"
