@@ -53,9 +53,11 @@ mkdir -p "$initrd_dir/lib/modules"
 cp -a "$root/lib/modules/$kver" "$initrd_dir/lib/modules/" 2>/dev/null || \
   echo "ПОПЕРЕДЖЕННЯ: у дереві немає модулів $kver"
 
-cat > "$initrd_dir/init" <<INIT
+# Heredoc у лапках: інакше зовнішній shell розкриває $BB і падає з set -u.
+# Шлях до init підставляємо окремо, через sed.
+cat > "$initrd_dir/init" <<'INIT'
 #!/bin/busybox sh
-INITPATH="$initpath"
+INITPATH="@INIT@"
 /bin/busybox --install -s
 BB=/bin/busybox
 $BB mount -t proc proc /proc
@@ -71,6 +73,7 @@ $BB ls -l /newroot/lib64/ld-linux-x86-64.so.2 /newroot/lib/ld-linux-x86-64.so.2 
 $BB ls -l /newroot/lib64 2>&1
 exec switch_root /newroot "$INITPATH"
 INIT
+sed -i "s|@INIT@|$initpath|" "$initrd_dir/init"
 chmod +x "$initrd_dir/init"
 
 ( cd "$initrd_dir" && find . | cpio -o -H newc 2>/dev/null | gzip -1 > "../initrd.gz" ) || {
