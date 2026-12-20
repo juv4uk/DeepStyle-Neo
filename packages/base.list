@@ -111,6 +111,6 @@ a/grub
 a/elilo
 a/efibootmgr
 ap/xorriso
-#? a/mkinitrd
+a/mkinitrd
 # У current немає ні kernel-huge, ні kernel-modules, ні isolinux: завантажувач
 # дає syslinux (у ньому isolinux.bin), модулі, схоже, їдуть у kernel-generic.

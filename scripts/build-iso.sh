@@ -17,7 +17,9 @@ iso="$out/wsm-neo.iso"
 
 [ -d "$root" ] || { echo "ПОМИЛКА: немає $root (спершу scripts/build-rootfs.sh)" >&2; exit 2; }
 
-kver=$(ls "$root"/boot/vmlinuz-* 2>/dev/null | sed 's#.*vmlinuz-##' | tail -1)
+# Версію беремо з теки модулів: у /boot лежать і vmlinuz-generic-7.3.10, і
+# посилання vmlinuz-generic, тому «tail -1» давав слово "generic".
+kver=$(ls "$root"/lib/modules 2>/dev/null | sort -V | tail -1)
 [ -n "${kver:-}" ] || { echo "ПОМИЛКА: у дереві немає ядра (пакет kernel-generic)" >&2; exit 2; }
 echo "KERNEL $kver"
 
@@ -33,7 +35,9 @@ fi
 
 rm -rf "$iso_dir"
 mkdir -p "$iso_dir/boot/grub"
-cp "$root/boot/vmlinuz-$kver" "$iso_dir/boot/vmlinuz"
+vmlinuz=$(ls "$root"/boot/vmlinuz-*"$kver" 2>/dev/null | head -1)
+[ -n "${vmlinuz:-}" ] || { echo "ПОМИЛКА: немає vmlinuz для $kver" >&2; exit 2; }
+cp "$vmlinuz" "$iso_dir/boot/vmlinuz"
 [ -f "$root/boot/initrd.gz" ] && cp "$root/boot/initrd.gz" "$iso_dir/boot/initrd.gz"
 
 # Корінь - сам ISO: файли дерева лежать у корені образу, ядро монтує /dev/sr0.
