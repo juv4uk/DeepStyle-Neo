@@ -44,7 +44,9 @@ while IFS= read -r line; do
   # переїхав в іншу серію, список про це не знає, а дерево знає.
   path=""
   if [ -s "$checksums" ]; then
-    path=$(grep -o "\./slackware64/[^/]*/$name-[^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
+    # Після імені мусить іти цифра: інакше "sysvinit" ловить sysvinit-scripts,
+    # а "bash" - bash-completion, і в дерево їде не той пакет.
+    path=$(grep -oE "\./slackware64/[^/]*/$name-[0-9][^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
       | sort -u | tail -1)
   fi
   if [ -n "$path" ]; then
