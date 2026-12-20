@@ -22,6 +22,9 @@ jobs:
             grep -E '^PACKAGE NAME: .*'"$pat" build/PACKAGES.TXT || echo "  (немає)"
           done
 
+      - name: Кореневе дерево
+        run: sh scripts/build-rootfs.sh
+
       - name: Підсумок
         run: |
           echo "пакетів: $(wc -l < build/manifest.txt)"
