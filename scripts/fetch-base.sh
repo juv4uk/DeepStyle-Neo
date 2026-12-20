@@ -21,6 +21,11 @@ echo "== дзеркало: $mirror"
 curl -fsSL "$mirror/PACKAGES.TXT" -o "$out/PACKAGES.TXT" || {
   echo "ПОМИЛКА: не вдалося взяти PACKAGES.TXT" >&2; exit 2; }
 
+# CHECKSUMS.md5 - перелік справжніх шляхів у дереві. PACKAGES.TXT віддають з
+# кешу й він відстає від файлів, тому назву з версією беремо звідси.
+checksums="$out/CHECKSUMS.md5"
+curl -fsSL "$mirror/CHECKSUMS.md5" -o "$checksums" 2>/dev/null || : > "$checksums"
+
 echo "== звірка списку"
 sh scripts/check-packages.sh "$out/PACKAGES.TXT" packages/base.list
 
@@ -35,7 +40,12 @@ while IFS= read -r line; do
   series=${pkg%%/*}
   name=${pkg#*/}
   # повне ім'я файла беремо з PACKAGES.TXT: там версія й архітектура
-  file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} /^PACKAGE LOCATION:/{loc=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
+  file=""
+  if [ -s "$checksums" ]; then
+    file=$(grep -o "\./slackware64/$series/$name-[^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
+      | sed 's#.*/##' | sort -u | tail -1)
+  fi
+  [ -n "$file" ] || file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
   [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
   mkdir -p "$out/tree/$series"
   if [ -f "$out/tree/$series/$file" ]; then got=$((got + 1)); continue; fi
