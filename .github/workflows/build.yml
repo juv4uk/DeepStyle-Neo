@@ -14,6 +14,14 @@ jobs:
       - name: Дерево базових пакетів
         run: sh scripts/fetch-base.sh
 
+      - name: Діагностика назв (завжди)
+        if: always()
+        run: |
+          for pat in elflibs glibc udev; do
+            echo "== $pat:"
+            grep -E '^PACKAGE NAME: .*'"$pat" build/PACKAGES.TXT || echo "  (немає)"
+          done
+
       - name: Підсумок
         run: |
           echo "пакетів: $(wc -l < build/manifest.txt)"
