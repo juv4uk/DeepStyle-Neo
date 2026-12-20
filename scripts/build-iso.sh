@@ -37,11 +37,15 @@ rm -rf "$iso_dir"
 mkdir -p "$iso_dir/boot/grub"
 vmlinuz=$(ls "$root"/boot/vmlinuz-*"$kver" 2>/dev/null | head -1)
 [ -n "${vmlinuz:-}" ] || { echo "ПОМИЛКА: немає vmlinuz для $kver" >&2; exit 2; }
-cp "$vmlinuz" "$iso_dir/boot/vmlinuz"
-[ -f "$root/boot/initrd.gz" ] && cp "$root/boot/initrd.gz" "$iso_dir/boot/initrd.gz"
-
 # Корінь - сам ISO: файли дерева лежать у корені образу, ядро монтує /dev/sr0.
 (cd "$root" && tar -cf - --exclude=./boot/vmlinuz-* . 2>/dev/null) | (cd "$iso_dir" && tar -xf -)
+
+# Ядро й initrd кладемо ПІСЛЯ дерева: інакше розпакування може їх зачепити,
+# і GRUB каже "file /boot/vmlinuz not found".
+mkdir -p "$iso_dir/boot"
+cp "$vmlinuz" "$iso_dir/boot/vmlinuz"
+[ -f "$root/boot/initrd.gz" ] && cp "$root/boot/initrd.gz" "$iso_dir/boot/initrd.gz"
+ls -l "$iso_dir/boot" | head -10
 
 cat > "$iso_dir/boot/grub/grub.cfg" <<'GRUB'
 set timeout=5
