@@ -71,6 +71,7 @@ echo "WSM-Neo initrd: перевіряю /sbin/init"
 $BB ls -l /newroot/sbin/init /newroot/bin/sh 2>&1
 $BB ls -l /newroot/lib64/ld-linux-x86-64.so.2 /newroot/lib/ld-linux-x86-64.so.2 2>&1
 $BB ls -l /newroot/lib64 2>&1
+echo "WSM-Neo initrd: switch_root -> $INITPATH"
 exec switch_root /newroot "$INITPATH"
 INIT
 sed -i "s|@INIT@|$initpath|" "$initrd_dir/init"

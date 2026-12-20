@@ -35,7 +35,9 @@ check() {
 }
 check "ядро стартувало"        'Linux version [0-9]'
 check "знайшло корінь"         'sr0|ISO9660|isofs'
-check "передало керування init" 'Run /sbin/init|INIT:|rc\.S|Entering runlevel'
+# Ознаки того, що керування перейшло цільовій системі: switch_root з нашого
+# initrd, повідомлення rc-скриптів Slackware (tmpfs, zram) або INIT:.
+check "передало керування init" 'switch_root ->|Run /sbin/init|INIT:|zram|tmpfs'
 
 if grep -qE 'Kernel panic' "$log"; then
   echo "ПОМИЛКА: kernel panic під час завантаження" >&2; exit 1
