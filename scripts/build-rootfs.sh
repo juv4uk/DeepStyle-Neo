@@ -24,6 +24,7 @@ manifest="$out/manifest.txt"
 
 count=0
 absent=0
+scripts=0
 while IFS="$(printf '\t')" read -r series file size sum; do
   [ -n "${file:-}" ] || continue
   pkg="$tree/$series/$file"
@@ -33,25 +34,16 @@ while IFS="$(printf '\t')" read -r series file size sum; do
   fi
   tar -xJf "$pkg" -C "$root" --no-same-owner --no-same-permissions 2>/dev/null || {
     echo "ПОМИЛКА: не розпакувався $pkg" >&2; exit 1; }
+  # Кожен пакет кладе свій install/ у спільну теку, тож doinst.sh мусить
+  # відпрацювати одразу, поки його не перезаписав наступний пакет.
+  if [ -f "$root/install/doinst.sh" ]; then
+    ( cd "$root" && sh install/doinst.sh ) >/dev/null 2>&1 || \
+      echo "ПОПЕРЕДЖЕННЯ: doinst.sh не відпрацював: ${file}"
+    scripts=$((scripts + 1))
+  fi
+  rm -rf "$root/install"
   count=$((count + 1))
 done < "$manifest"
-
-# Slackware ставить частину файлів не одразу: пакет bash везе /bin/bash5.new, і
-# лише install/doinst.sh перейменовує його на /bin/bash. Тому після розпакування
-# мусять відпрацювати doinst.sh - інакше дерево виглядає неповним, хоч пакети є.
-# Користувачів і групи тут не створюємо (ми не root у чужій системі), тому
-# невдача doinst.sh - попередження, а не зупинка.
-scripts=0
-for d in "$root"/install; do
-  [ -d "$d" ] || continue
-  for inst in "$d"/*.sh; do
-    [ -f "$inst" ] || continue
-    ( cd "$root" && sh "$inst" ) >/dev/null 2>&1 || \
-      echo "ПОПЕРЕДЖЕННЯ: doinst.sh не відпрацював: ${inst#$root/}"
-    scripts=$((scripts + 1))
-  done
-done
-echo "DOINST scripts=$scripts"
 
 # Що мусить бути на місці. Шукаємо за взірцем, а не за жорстким шляхом:
 # Slackware переходить на об'єднаний /usr, і /bin/bash може лежати як
