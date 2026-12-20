@@ -89,14 +89,17 @@ xfce/xfce4-notifyd
 xfce/xfce4-panel
 xfce/xfce4-power-manager
 xfce/mousepad
-#? xfce/xfwm4
-#? xfce/xfce4-session
-#? xfce/xfce4-settings
-#? xfce/xfdesktop
+xfce/xfwm4
+xfce/xfce4-session
+xfce/xfce4-settings
+xfce/xfdesktop
+xfce/xfce4-terminal
 
 # --- українська мова з коробки ---
-a/glibc-i18n
-#? x/dejavu-fonts-ttf
-#? ap/man-pages
+l/glibc-i18n
+x/dejavu-fonts-ttf
+x/font-bh-ttf
+ap/man-pages
+ap/terminus-font
 # Українських man-сторінок у Slackware немає: це буде наш власний пакет,
 # як колись серія sba у SlackBoost. Тримаємо це в плані, а не в списку.
