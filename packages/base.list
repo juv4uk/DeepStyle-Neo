@@ -1,0 +1,85 @@
+# Базовий набір WSM-Neo для Slackware current (slackware64-current).
+#
+# Формат: серія/назва пакета. Рядки з «#?» — назву треба звірити з
+# PACKAGES.TXT перед першою збіркою (див. scripts/check-packages.sh):
+# тут вона з пам'яті, а не з дерева Slackware.
+#
+# Правило проєкту: у список потрапляє тільки те, що справді потрібне для
+# завантаження, мережі, української локалі й одного легкого стільничного
+# профілю. Решта — окремими профілями, не в базі.
+
+# --- a/: основа системи ---
+a/aaa_base
+a/aaa_elflibs
+a/bash
+a/bin
+a/bzip2
+a/coreutils
+a/cpio
+a/dialog
+a/diffutils
+a/e2fsprogs
+a/etc
+a/file
+a/findutils
+a/gawk
+a/glibc-solibs
+a/grep
+a/gzip
+a/kbd
+a/kmod
+a/less
+a/lvm2
+a/mdadm
+a/nano
+a/openssl-solibs
+a/pkgtools
+a/procps-ng
+a/sed
+a/shadow
+a/slackpkg
+a/sysklogd
+a/sysvinit
+a/sysvinit-functions
+a/sysvinit-scripts
+a/tar
+a/udev
+a/util-linux
+a/xfsprogs
+a/xz
+a/zstd
+
+# --- d/: мінімум для збірки власних пакетів ---
+d/binutils
+d/gcc
+d/kernel-headers
+d/make
+
+# --- l/: бібліотеки ---
+l/glibc
+l/ncurses
+l/readline
+l/zlib
+
+# --- n/: мережа ---
+n/ca-certificates
+n/curl
+n/dhcpcd
+n/iproute2
+n/net-tools
+n/openssh
+n/wget
+
+# --- x/ + xap/: один легкий стільничний профіль ---
+x/xorg-server
+x/xkeyboard-config
+x/xterm
+xap/xfce
+xap/mousepad
+
+# --- українська мова з коробки ---
+#? a/glibc-i18n
+#? x/font-bh-ttf
+#? x/dejavu-fonts-ttf
+#? ap/man-pages
+#? ap/man-pages-uk
