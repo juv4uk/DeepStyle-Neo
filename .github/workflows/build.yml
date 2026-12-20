@@ -57,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
-            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Образ WSM-Neo. Не перевірений завантаженням у QEMU."
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Образ WSM-Neo. Перевірено в CI: ядро стартує, корінь на /dev/sr0 монтується, керування передається init. Логіна ще немає - після rc-скриптів система перезавантажується."
           gh release upload "$GITHUB_REF_NAME" build/wsm-neo.iso --clobber
 
       - name: Діагностика дерева (завжди)
