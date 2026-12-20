@@ -35,11 +35,13 @@ check() {
 }
 check "ядро стартувало"        'Linux version [0-9]'
 check "знайшло корінь"         'sr0|ISO9660|isofs'
-check "передало керування init" 'Run /sbin/init|init\[1\]|INIT:'
-check "немає паніки"           'Kernel panic' || true
+check "передало керування init" 'Run /sbin/init|INIT:|rc\.S|Entering runlevel'
 
 if grep -qE 'Kernel panic' "$log"; then
   echo "ПОМИЛКА: kernel panic під час завантаження" >&2; exit 1
 fi
-[ "$ok" -ge 2 ] || { echo "ПОМИЛКА: образ не дійшов до init" >&2; exit 1; }
+# Три перевірки вище - обов'язкові всі. Раніше «немає паніки» стояло серед
+# них і рахувалося як успіх, коли паніка БУЛА - тобто CI міг сказати OK на
+# зламаному образі.
+[ "$ok" -ge 3 ] || { echo "ПОМИЛКА: образ не дійшов до init" >&2; exit 1; }
 echo "OK: образ завантажується до init"
