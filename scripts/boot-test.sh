@@ -14,8 +14,10 @@ log=${WSM_BOOT_LOG:-build/boot.log}
 
 # -nographic віддає серійну консоль у stdout; таймаут - бо система без init
 # може зависнути назавжди, і тоді збірка не має чекати.
+# -cpu max: busybox-static зібраний з інструкціями, яких типовий qemu64 не має,
+# і падає з "invalid opcode" ще до того, як щось встигає статися.
 timeout 120 qemu-system-x86_64 \
-  -m 1024 -cdrom "$iso" -boot d -no-reboot \
+  -m 1024 -cpu max -cdrom "$iso" -boot d -no-reboot \
   -nographic -serial mon:stdio > "$log" 2>&1 || true
 
 lines=$(wc -l < "$log" | tr -d ' ')
