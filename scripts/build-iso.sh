@@ -23,15 +23,41 @@ kver=$(ls "$root"/lib/modules 2>/dev/null | sort -V | tail -1)
 [ -n "${kver:-}" ] || { echo "ПОМИЛКА: у дереві немає ядра (пакет kernel-generic)" >&2; exit 2; }
 echo "KERNEL $kver"
 
-# initrd: mkinitrd Slackware працює зсередини системи, тому - chroot.
-if [ ! -f "$root/boot/initrd.gz" ]; then
-  if [ -x "$root/sbin/mkinitrd" ]; then
-    sudo chroot "$root" /sbin/mkinitrd -c -k "$kver" -m ext4:iso9660:sr_mod:ata_piix:ata_generic -f ext4 -r /dev/sr0 -o /boot/initrd.gz \
-      || echo "ПОПЕРЕДЖЕННЯ: mkinitrd не відпрацював"
-  else
-    echo "ПОПЕРЕДЖЕННЯ: у дереві немає /sbin/mkinitrd - образ буде без initrd"
-  fi
-fi
+# initrd збираємо самі, на хості. Штатний mkinitrd Slackware розраховує на
+# повну систему зсередини (grep, tar, pcre2, libacl) - у нашому мінімальному
+# дереві цього немає, і в chroot він падає. Тому: статичний busybox + модулі
+# з дерева + простий init, який монтує ISO як корінь.
+bb=$(command -v busybox || true)
+[ -n "$bb" ] || { echo "ПОМИЛКА: немає busybox (потрібен busybox-static)" >&2; exit 2; }
+
+initrd_dir="$out/initrd-tree"
+rm -rf "$initrd_dir"
+mkdir -p "$initrd_dir/bin" "$initrd_dir/proc" "$initrd_dir/sys" "$initrd_dir/dev" "$initrd_dir/newroot"
+cp "$bb" "$initrd_dir/bin/busybox"
+mkdir -p "$initrd_dir/lib/modules"
+cp -a "$root/lib/modules/$kver" "$initrd_dir/lib/modules/" 2>/dev/null || \
+  echo "ПОПЕРЕДЖЕННЯ: у дереві немає модулів $kver"
+
+cat > "$initrd_dir/init" <<'INIT'
+#!/bin/busybox sh
+/bin/busybox --install -s
+mount -t proc proc /proc
+mount -t sysfs sys /sys
+mount -t devtmpfs dev /dev 2>/dev/null
+modprobe sr_mod 2>/dev/null
+modprobe isofs 2>/dev/null
+modprobe ata_piix 2>/dev/null
+modprobe ata_generic 2>/dev/null
+echo "WSM-Neo initrd: монтую /dev/sr0"
+mount -t iso9660 -o ro /dev/sr0 /newroot || {
+  echo "WSM-Neo initrd: не вдалося змонтувати корінь"; exec sh; }
+exec switch_root /newroot /sbin/init
+INIT
+chmod +x "$initrd_dir/init"
+
+( cd "$initrd_dir" && find . | cpio -o -H newc 2>/dev/null | gzip -1 > "../initrd.gz" ) || {
+  echo "ПОМИЛКА: не зібрався initrd" >&2; exit 1; }
+ls -l "$out/initrd.gz" | head -2
 
 rm -rf "$iso_dir"
 mkdir -p "$iso_dir/boot/grub"
@@ -44,7 +70,7 @@ vmlinuz=$(ls "$root"/boot/vmlinuz-*"$kver" 2>/dev/null | head -1)
 # і GRUB каже "file /boot/vmlinuz not found".
 mkdir -p "$iso_dir/boot"
 cp "$vmlinuz" "$iso_dir/boot/vmlinuz"
-[ -f "$root/boot/initrd.gz" ] && cp "$root/boot/initrd.gz" "$iso_dir/boot/initrd.gz"
+cp "$out/initrd.gz" "$iso_dir/boot/initrd.gz"
 ls -l "$iso_dir/boot" | head -10
 
 cat > "$iso_dir/boot/grub/grub.cfg" <<'GRUB'
