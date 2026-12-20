@@ -53,6 +53,10 @@ for m in sr_mod isofs ata_piix ata_generic; do $BB modprobe "$m" 2>/dev/null; do
 echo "WSM-Neo initrd: монтую /dev/sr0"
 $BB mount -t iso9660 -o ro /dev/sr0 /newroot || {
   echo "WSM-Neo initrd: не вдалося змонтувати корінь"; exec $BB sh; }
+echo "WSM-Neo initrd: перевіряю /sbin/init"
+$BB ls -l /newroot/sbin/init /newroot/bin/sh 2>&1
+$BB ls -l /newroot/lib64/ld-linux-x86-64.so.2 /newroot/lib/ld-linux-x86-64.so.2 2>&1
+$BB ls -l /newroot/lib64 2>&1
 exec switch_root /newroot /sbin/init
 INIT
 chmod +x "$initrd_dir/init"
