@@ -47,11 +47,11 @@ cat > "$iso_dir/boot/grub/grub.cfg" <<'GRUB'
 set timeout=5
 set default=0
 menuentry "WSM-Neo (перша спроба)" {
-    linux /boot/vmlinuz root=/dev/sr0 ro quiet
+    linux /boot/vmlinuz root=/dev/sr0 ro console=ttyS0,115200
     initrd /boot/initrd.gz
 }
 menuentry "WSM-Neo (без initrd, діагностика)" {
-    linux /boot/vmlinuz root=/dev/sr0 ro
+    linux /boot/vmlinuz root=/dev/sr0 ro console=ttyS0,115200
 }
 GRUB
 
