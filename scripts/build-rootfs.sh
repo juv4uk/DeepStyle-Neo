@@ -36,24 +36,27 @@ while IFS="$(printf '\t')" read -r series file size sum; do
   count=$((count + 1))
 done < "$manifest"
 
-# Що мусить бути на місці. Кожен пункт - конкретний файл, а не «дерево схоже
-# на правильне».
+# Що мусить бути на місці. Шукаємо за взірцем, а не за жорстким шляхом:
+# Slackware переходить на об'єднаний /usr, і /bin/bash може лежати як
+# /usr/bin/bash. Перевірка мусить пережити цей переїзд, але не пробачати
+# відсутність файла.
+missing=0
 check() {
-  label=$1; path=$2
-  if [ -e "$root$path" ]; then
-    echo "Є: $label ($path)"
+  label=$1; pattern=$2
+  found=$(find "$root" -path "$pattern" -print -quit 2>/dev/null)
+  if [ -n "$found" ]; then
+    echo "Є: $label -> ${found#$root}"
   else
-    echo "НЕМАЄ: $label ($path)"
+    echo "НЕМАЄ: $label ($pattern)"
     missing=$((missing + 1))
   fi
 }
-missing=0
-check "українська локаль"      /usr/share/i18n/locales/uk_UA
-check "розкладка ua"           /usr/share/X11/xkb/symbols/ua
-check "консольні карти"        /usr/share/kbd/keymaps
-check "шрифти DejaVu"          /usr/share/fonts/TTF/DejaVuSans.ttf
-check "оболонка bash"          /bin/bash
-check "ядро системи: ls"       /bin/ls
+check "українська локаль"   '*/i18n/locales/uk_UA'
+check "розкладка ua"        '*/xkb/symbols/ua'
+check "консольні карти"     '*/kbd/keymaps'
+check "шрифти DejaVu"       '*/fonts/*/DejaVuSans.ttf'
+check "оболонка bash"       '*/bin/bash'
+check "ядро системи: ls"    '*/bin/ls'
 
 size=$(du -sm "$root" 2>/dev/null | cut -f1)
 echo "ROOTFS packages=$count absent=$absent missing=$missing size=${size}MB"
