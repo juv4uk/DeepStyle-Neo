@@ -70,18 +70,33 @@ n/openssh
 n/wget
 
 # --- x/ + xfce/: один легкий стільничний профіль ---
-# У slackware64-current Xfce лежить у власній серії xfce/, а не в xap/
-# (видно з PACKAGES.TXT від 19.12.2026: Greybird має LOCATION ./slackware64/xfce).
-# Точні назви пакетів Xfce ще треба звірити.
+# Назви Xfce взяті зі списку каталогу slackware64/xfce/ (current, 02.09.2026),
+# а не з пам'яті. Метапакета "xfce" у current немає - стільниця зібрана з
+# окремих пакетів.
 x/xorg-server
 x/xkeyboard-config
 x/xterm
-#? xfce/xfce
-#? xfce/mousepad
+xfce/exo
+xfce/garcon
+xfce/libxfce4ui
+xfce/libxfce4util
+xfce/libxfce4windowing
+xfce/thunar
+xfce/thunar-volman
+xfce/tumbler
+xfce/xfce4-appfinder
+xfce/xfce4-notifyd
+xfce/xfce4-panel
+xfce/xfce4-power-manager
+xfce/mousepad
+#? xfce/xfwm4
+#? xfce/xfce4-session
+#? xfce/xfce4-settings
+#? xfce/xfdesktop
 
 # --- українська мова з коробки ---
 a/glibc-i18n
-#? x/font-bh-ttf
 #? x/dejavu-fonts-ttf
 #? ap/man-pages
-#? ap/man-pages-uk
+# Українських man-сторінок у Slackware немає: це буде наш власний пакет,
+# як колись серія sba у SlackBoost. Тримаємо це в плані, а не в списку.
