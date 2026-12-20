@@ -34,6 +34,9 @@ jobs:
           echo "== вміст xkeyboard-config:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | head -8
           echo "== ua у пакунку:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | grep -m3 'symbols/ua'
           echo "== xkb у дереві:"; find build/rootfs -maxdepth 5 -name 'xkb*' | head -5
+          echo "== kernel-generic:"; tar -tJf build/tree/*/kernel-generic-*.txz 2>/dev/null | head -12
+          echo "== .ko у kernel-generic:"; tar -tJf build/tree/*/kernel-generic-*.txz 2>/dev/null | grep -c '\.ko' || true
+          echo "== isolinux.bin:"; find build/rootfs -name 'isolinux.bin' | head -3
 
       - name: Підсумок
         run: |
