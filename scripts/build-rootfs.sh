@@ -36,6 +36,23 @@ while IFS="$(printf '\t')" read -r series file size sum; do
   count=$((count + 1))
 done < "$manifest"
 
+# Slackware ставить частину файлів не одразу: пакет bash везе /bin/bash5.new, і
+# лише install/doinst.sh перейменовує його на /bin/bash. Тому після розпакування
+# мусять відпрацювати doinst.sh - інакше дерево виглядає неповним, хоч пакети є.
+# Користувачів і групи тут не створюємо (ми не root у чужій системі), тому
+# невдача doinst.sh - попередження, а не зупинка.
+scripts=0
+for d in "$root"/install; do
+  [ -d "$d" ] || continue
+  for inst in "$d"/*.sh; do
+    [ -f "$inst" ] || continue
+    ( cd "$root" && sh "$inst" ) >/dev/null 2>&1 || \
+      echo "ПОПЕРЕДЖЕННЯ: doinst.sh не відпрацював: ${inst#$root/}"
+    scripts=$((scripts + 1))
+  done
+done
+echo "DOINST scripts=$scripts"
+
 # Що мусить бути на місці. Шукаємо за взірцем, а не за жорстким шляхом:
 # Slackware переходить на об'єднаний /usr, і /bin/bash може лежати як
 # /usr/bin/bash. Перевірка мусить пережити цей переїзд, але не пробачати
