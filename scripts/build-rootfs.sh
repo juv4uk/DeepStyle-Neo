@@ -17,14 +17,24 @@ root="$out/rootfs"
 rm -rf "$root"
 mkdir -p "$root"
 
+# Перелік беремо з маніфесту, а не з find: маніфест - це рівно те, що скачали,
+# і він ловить розбіжність, якщо файл зник або лежить не там.
+manifest="$out/manifest.txt"
+[ -f "$manifest" ] || { echo "ПОМИЛКА: немає $manifest" >&2; exit 2; }
+
 count=0
-while IFS= read -r pkg; do
+absent=0
+while IFS="$(printf '\t')" read -r series file size sum; do
+  [ -n "${file:-}" ] || continue
+  pkg="$tree/$series/$file"
+  if [ ! -f "$pkg" ]; then
+    echo "НЕМАЄ У ДЕРЕВІ: $series/$file"
+    absent=$((absent + 1)); continue
+  fi
   tar -xJf "$pkg" -C "$root" --no-same-owner --no-same-permissions 2>/dev/null || {
     echo "ПОМИЛКА: не розпакувався $pkg" >&2; exit 1; }
   count=$((count + 1))
-done <<EOF2
-$(find "$tree" -name '*.txz' | sort)
-EOF2
+done < "$manifest"
 
 # Що мусить бути на місці. Кожен пункт - конкретний файл, а не «дерево схоже
 # на правильне».
@@ -46,5 +56,6 @@ check "оболонка bash"          /bin/bash
 check "ядро системи: ls"       /bin/ls
 
 size=$(du -sm "$root" 2>/dev/null | cut -f1)
-echo "ROOTFS packages=$count missing=$missing size=${size}MB"
+echo "ROOTFS packages=$count absent=$absent missing=$missing size=${size}MB"
+[ "$absent" -eq 0 ] || exit 1
 [ "$missing" -eq 0 ] || exit 1
