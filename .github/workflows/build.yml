@@ -36,6 +36,15 @@ jobs:
           name: wsm-neo-iso
           path: build/wsm-neo.iso
 
+      - name: Публікація образу (лише на тег)
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes "Образ WSM-Neo. Не перевірений завантаженням у QEMU."
+          gh release upload "$GITHUB_REF_NAME" build/wsm-neo.iso --clobber
+
       - name: Діагностика дерева (завжди)
         if: always()
         run: |
