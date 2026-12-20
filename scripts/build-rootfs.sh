@@ -61,7 +61,9 @@ check() {
   fi
 }
 check "українська локаль"   '*/i18n/locales/uk_UA'
-check "розкладка ua"        '*/xkb/symbols/ua'
+# У current дані xkeyboard-config лежать у /usr/share/xkeyboard-config-2/,
+# а /usr/share/X11/xkb - лише посилання. Тому шукаємо за іменем файла.
+check "розкладка ua"        '*/symbols/ua'
 check "консольні карти"     '*/kbd/keymaps'
 check "шрифти DejaVu"       '*/fonts/*/DejaVuSans.ttf'
 check "оболонка bash"       '*/bin/bash'
