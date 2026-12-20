@@ -25,6 +25,17 @@ jobs:
       - name: Кореневе дерево
         run: sh scripts/build-rootfs.sh
 
+      - name: Інструменти образу
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso mtools grub-pc-bin grub-efi-amd64-bin
+
+      - name: Образ
+        run: sh scripts/build-iso.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wsm-neo-iso
+          path: build/wsm-neo.iso
+
       - name: Діагностика дерева (завжди)
         if: always()
         run: |
