@@ -30,6 +30,17 @@ echo "KERNEL $kver"
 bb=$(command -v busybox || true)
 [ -n "$bb" ] || { echo "ПОМИЛКА: немає busybox (потрібен busybox-static)" >&2; exit 2; }
 
+# Де в дереві init - питання не риторичне: у current /sbin/init може лежати
+# як посилання або взагалі бути в /usr/sbin. Шукаємо заздалегідь і падаємо
+# з ясною помилкою, а не панікою в QEMU.
+initpath=$(cd "$root" && find . -maxdepth 3 -name 'init*' -type f 2>/dev/null | sort | head -3)
+echo "INIT_CANDIDATES: $(echo $initpath)"
+initpath=$(echo "$initpath" | grep -E '^\./(usr/)?sbin/init$' | head -1)
+if [ -z "$initpath" ]; then
+  echo "ПОМИЛКА: у дереві немає /sbin/init (пакет sysvinit)" >&2; exit 2
+fi
+echo "INIT $initpath"
+
 initrd_dir="$out/initrd-tree"
 rm -rf "$initrd_dir"
 # busybox --install -s ставить посилання в /bin, /sbin, /usr/bin, /usr/sbin -
@@ -42,8 +53,9 @@ mkdir -p "$initrd_dir/lib/modules"
 cp -a "$root/lib/modules/$kver" "$initrd_dir/lib/modules/" 2>/dev/null || \
   echo "ПОПЕРЕДЖЕННЯ: у дереві немає модулів $kver"
 
-cat > "$initrd_dir/init" <<'INIT'
+cat > "$initrd_dir/init" <<INIT
 #!/bin/busybox sh
+INITPATH="$initpath"
 /bin/busybox --install -s
 BB=/bin/busybox
 $BB mount -t proc proc /proc
@@ -57,7 +69,7 @@ echo "WSM-Neo initrd: перевіряю /sbin/init"
 $BB ls -l /newroot/sbin/init /newroot/bin/sh 2>&1
 $BB ls -l /newroot/lib64/ld-linux-x86-64.so.2 /newroot/lib/ld-linux-x86-64.so.2 2>&1
 $BB ls -l /newroot/lib64 2>&1
-exec switch_root /newroot /sbin/init
+exec switch_root /newroot "$INITPATH"
 INIT
 chmod +x "$initrd_dir/init"
 
