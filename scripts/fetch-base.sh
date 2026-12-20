@@ -39,8 +39,28 @@ while IFS= read -r line; do
   [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
   mkdir -p "$out/tree/$series"
   if [ -f "$out/tree/$series/$file" ]; then got=$((got + 1)); continue; fi
-  curl -fsSL "$mirror/slackware64/$series/$file" -o "$out/tree/$series/$file" || {
-    echo "ПОМИЛКА: не скачався $file" >&2; missing=$((missing + 1)); continue; }
+
+  url="$mirror/slackware64/$series/$file"
+  if ! curl -fsSL "$url" -o "$out/tree/$series/$file" 2>/dev/null; then
+    # PACKAGES.TXT і каталог можуть розходитися: індекс віддають з кешу, а
+    # файли вже оновили. Тоді беремо справжню назву з каталогу серії.
+    index="$out/index-$series.html"
+    if [ ! -f "$index" ]; then
+      curl -fsSL "$mirror/slackware64/$series/" -o "$index" 2>/dev/null || : > "$index"
+    fi
+    real=$(grep -o "$name-[^\"<>]*\.t[gbx]z" "$index" 2>/dev/null | sort -u | tail -1)
+    if [ -n "${real:-}" ] && [ "$real" != "$file" ]; then
+      echo "ІНДЕКС: $file -> $real (у PACKAGES.TXT застаріла назва)"
+      file=$real
+      url="$mirror/slackware64/$series/$file"
+      curl -fsSL "$url" -o "$out/tree/$series/$file" 2>/dev/null || {
+        rm -f "$out/tree/$series/$file"
+        echo "ПОМИЛКА: не скачався $file" >&2; missing=$((missing + 1)); continue; }
+    else
+      rm -f "$out/tree/$series/$file"
+      echo "ПОМИЛКА: не скачався $file" >&2; missing=$((missing + 1)); continue
+    fi
+  fi
   size=$(wc -c < "$out/tree/$series/$file" | tr -d ' ')
   sum=$(sha256sum "$out/tree/$series/$file" | cut -d' ' -f1)
   printf '%s\t%s\t%s\t%s\n' "$series" "$file" "$size" "$sum" >> "$out/manifest.txt"
