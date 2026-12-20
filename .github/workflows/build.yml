@@ -31,7 +31,9 @@ jobs:
           echo "== верхній рівень:"; ls build/rootfs | head -15
           echo "== bin:"; ls build/rootfs/bin 2>/dev/null | head -10
           echo "== вміст bash-пакета:"; tar -tJf build/tree/*/bash-*.txz 2>/dev/null | head -5
-          echo "== вміст xkeyboard-config:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | head -5
+          echo "== вміст xkeyboard-config:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | head -8
+          echo "== ua у пакунку:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | grep -m3 'symbols/ua'
+          echo "== xkb у дереві:"; find build/rootfs -maxdepth 5 -name 'xkb*' | head -5
 
       - name: Підсумок
         run: |
