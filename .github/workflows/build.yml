@@ -25,6 +25,14 @@ jobs:
       - name: Кореневе дерево
         run: sh scripts/build-rootfs.sh
 
+      - name: Діагностика дерева (завжди)
+        if: always()
+        run: |
+          echo "== верхній рівень:"; ls build/rootfs | head -15
+          echo "== bin:"; ls build/rootfs/bin 2>/dev/null | head -10
+          echo "== вміст bash-пакета:"; tar -tJf build/tree/*/bash-*.txz 2>/dev/null | head -5
+          echo "== вміст xkeyboard-config:"; tar -tJf build/tree/*/xkeyboard-config-*.txz 2>/dev/null | head -5
+
       - name: Підсумок
         run: |
           echo "пакетів: $(wc -l < build/manifest.txt)"
