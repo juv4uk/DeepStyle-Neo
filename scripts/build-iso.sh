@@ -69,8 +69,12 @@ vmlinuz=$(ls "$root"/boot/vmlinuz-*"$kver" 2>/dev/null | head -1)
 # Ядро й initrd кладемо ПІСЛЯ дерева: інакше розпакування може їх зачепити,
 # і GRUB каже "file /boot/vmlinuz not found".
 mkdir -p "$iso_dir/boot"
-cp "$vmlinuz" "$iso_dir/boot/vmlinuz"
-cp "$out/initrd.gz" "$iso_dir/boot/initrd.gz"
+# У дереві /boot/vmlinuz - це посилання на vmlinuz-generic-<версія>, і після
+# копіювання дерева воно лишається висячим. Прибираємо й копіюємо справжній
+# файл (-L), інакше cp відмовляється писати крізь посилання.
+rm -f "$iso_dir/boot/vmlinuz" "$iso_dir/boot/initrd.gz"
+cp -L "$vmlinuz" "$iso_dir/boot/vmlinuz"
+cp -f "$out/initrd.gz" "$iso_dir/boot/initrd.gz"
 ls -l "$iso_dir/boot" | head -10
 
 cat > "$iso_dir/boot/grub/grub.cfg" <<'GRUB'
