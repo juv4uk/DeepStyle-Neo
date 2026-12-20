@@ -1,0 +1,25 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  base:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Дерево базових пакетів
+        run: sh scripts/fetch-base.sh
+
+      - name: Підсумок
+        run: |
+          echo "пакетів: $(wc -l < build/manifest.txt)"
+          awk -F'\t' '{s+=$3} END {printf "розмір: %.1f МБ\n", s/1048576}' build/manifest.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base-manifest
+          path: build/manifest.txt

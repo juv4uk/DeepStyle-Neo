@@ -1,0 +1,51 @@
+#!/bin/sh
+# Готує дерево базових пакетів WSM-Neo зі slackware64-current.
+#
+# Робить три речі й нічого більше:
+#   1. тягне PACKAGES.TXT материнського дерева;
+#   2. звіряє з ним packages/base.list (жодної назви «на віру»);
+#   3. качає рівно ті пакети, що у списку, у build/tree/<серія>/ і пише
+#      build/manifest.txt з розміром і sha256 кожного.
+#
+# Використання: sh scripts/fetch-base.sh [дзеркало]
+set -eu
+LC_ALL=C; export LC_ALL
+
+mirror=${1:-${WSM_MIRROR:-https://mirrors.slackware.com/slackware/slackware64-current}}
+out=${WSM_OUT:-build}
+
+[ -f packages/base.list ] || { echo "ПОМИЛКА: немає packages/base.list" >&2; exit 2; }
+
+mkdir -p "$out"
+echo "== дзеркало: $mirror"
+curl -fsSL "$mirror/PACKAGES.TXT" -o "$out/PACKAGES.TXT" || {
+  echo "ПОМИЛКА: не вдалося взяти PACKAGES.TXT" >&2; exit 2; }
+
+echo "== звірка списку"
+sh scripts/check-packages.sh "$out/PACKAGES.TXT" packages/base.list
+
+: > "$out/manifest.txt"
+missing=0
+got=0
+while IFS= read -r line; do
+  case $line in ''|'#'*) continue ;; esac
+  pkg=${line#\#\?}
+  pkg=$(printf '%s' "$pkg" | tr -d ' ')
+  [ -n "$pkg" ] || continue
+  series=${pkg%%/*}
+  name=${pkg#*/}
+  # повне ім'я файла беремо з PACKAGES.TXT: там версія й архітектура
+  file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} /^PACKAGE LOCATION:/{loc=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
+  [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
+  mkdir -p "$out/tree/$series"
+  if [ -f "$out/tree/$series/$file" ]; then got=$((got + 1)); continue; fi
+  curl -fsSL "$mirror/slackware64/$series/$file" -o "$out/tree/$series/$file" || {
+    echo "ПОМИЛКА: не скачався $file" >&2; missing=$((missing + 1)); continue; }
+  size=$(wc -c < "$out/tree/$series/$file" | tr -d ' ')
+  sum=$(sha256sum "$out/tree/$series/$file" | cut -d' ' -f1)
+  printf '%s\t%s\t%s\t%s\n' "$series" "$file" "$size" "$sum" >> "$out/manifest.txt"
+  got=$((got + 1))
+done < packages/base.list
+
+echo "FETCH_BASE packages=$got missing=$missing"
+[ "$missing" -eq 0 ] || exit 1
