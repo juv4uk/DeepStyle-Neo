@@ -42,21 +42,34 @@ names=$(grep -E '^PACKAGE NAME:' "$pkgs" \
 
 missing=0
 checked=0
+unverified=0
 while IFS= read -r line; do
   case $line in
-    ''|'#'*) continue ;;
+    ''|'#'[!?]*) continue ;;
   esac
-  pkg=${line#\#\?}
-  pkg=$(printf '%s' "$pkg" | tr -d ' ')
+  # «#?» - назва ще не звірена: показуємо, але збірку не валимо.
+  mark=ok
+  case $line in
+    '#?'*) mark=unverified; line=${line#\#\?} ;;
+  esac
+  pkg=$(printf '%s' "$line" | tr -d ' ')
   [ -n "$pkg" ] || continue
   name=${pkg#*/}
-  checked=$((checked + 1))
+  if [ "$mark" = "ok" ]; then
+    checked=$((checked + 1))
+  else
+    unverified=$((unverified + 1))
+  fi
   if ! printf '%s\n' "$names" | grep -qx "$name"; then
-    echo "НЕМАЄ: $pkg"
-    missing=$((missing + 1))
+    if [ "$mark" = "ok" ]; then
+      echo "НЕМАЄ: $pkg"
+      missing=$((missing + 1))
+    else
+      echo "НЕМАЄ (незвірене): $pkg"
+    fi
   fi
 done < "$list"
 
-echo "PACKAGES checked=$checked missing=$missing"
+echo "PACKAGES checked=$checked missing=$missing unverified=$unverified"
 [ "$missing" -eq 0 ] || exit 1
-echo "OK: усі пакети зі списку є в дереві"
+echo "OK: усі звірені пакети є в дереві"

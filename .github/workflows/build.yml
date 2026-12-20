@@ -17,7 +17,7 @@ jobs:
       - name: Діагностика назв (завжди)
         if: always()
         run: |
-          for pat in elflibs glibc udev; do
+          for pat in elflibs glibc udev xfce dejavu font-bh man-pages; do
             echo "== $pat:"
             grep -E '^PACKAGE NAME: .*'"$pat" build/PACKAGES.TXT || echo "  (немає)"
           done
