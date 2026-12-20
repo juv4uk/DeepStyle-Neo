@@ -74,7 +74,11 @@ jobs:
           echo "== isolinux.bin:"; find build/rootfs -name 'isolinux.bin' | head -3
           echo "== /sbin у дереві:"; ls build/rootfs/sbin 2>/dev/null | head -15
           echo "== init* у дереві:"; find build/rootfs -name 'init*' -maxdepth 4 | head -8
-          echo "== вміст sysvinit:"; tar -tJf build/tree/*/sysvinit-2*.txz 2>/dev/null | head -12
+          echo "== хто везе sbin/init:"
+          for p in build/tree/*/*.txz; do
+            tar -tJf "$p" 2>/dev/null | grep -qx './sbin/init' && echo "  $p"
+          done
+          echo "== sysvinit-пакети:"; ls build/tree/*/ | grep -i '^sysvinit' | head -5
 
       - name: Підсумок
         run: |
