@@ -103,3 +103,14 @@ ap/man-pages
 ap/terminus-font
 # Українських man-сторінок у Slackware немає: це буде наш власний пакет,
 # як колись серія sba у SlackBoost. Тримаємо це в плані, а не в списку.
+
+# --- ядро й завантажувач: без них дерево не завантажується ---
+#? a/kernel-generic
+#? a/kernel-huge
+#? a/kernel-modules
+#? a/isolinux
+#? a/syslinux
+#? a/grub
+#? a/elilo
+#? a/efibootmgr
+#? ap/xorriso
