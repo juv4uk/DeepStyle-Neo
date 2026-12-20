@@ -40,12 +40,23 @@ while IFS= read -r line; do
   series=${pkg%%/*}
   name=${pkg#*/}
   # повне ім'я файла беремо з PACKAGES.TXT: там версія й архітектура
-  file=""
+  # Шукаємо пакет у всьому дереві, без прив'язки до серії: якщо пакет
+  # переїхав в іншу серію, список про це не знає, а дерево знає.
+  path=""
   if [ -s "$checksums" ]; then
-    file=$(grep -o "\./slackware64/$series/$name-[^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
-      | sed 's#.*/##' | sort -u | tail -1)
+    path=$(grep -o "\./slackware64/[^/]*/$name-[^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
+      | sort -u | tail -1)
   fi
-  [ -n "$file" ] || file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
+  if [ -n "$path" ]; then
+    real_series=$(printf '%s' "$path" | sed 's#^\./slackware64/##; s#/.*##')
+    file=$(printf '%s' "$path" | sed 's#.*/##')
+    if [ "$real_series" != "$series" ]; then
+      echo "СЕРІЯ: $pkg -> $real_series/$file"
+      series=$real_series
+    fi
+  else
+    file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
+  fi
   [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
   mkdir -p "$out/tree/$series"
   if [ -f "$out/tree/$series/$file" ]; then got=$((got + 1)); continue; fi
