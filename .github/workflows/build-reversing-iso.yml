@@ -45,7 +45,9 @@ jobs:
           sudo apt-get install -y -qq \
             xorriso mtools grub-pc-bin grub-efi-amd64-bin \
             busybox-static cpio squashfs-tools shellcheck \
-            qemu-system-x86 rsync
+            qemu-system-x86 rsync \
+            build-essential meson ninja-build pkg-config \
+            zlib1g-dev flex bison
 
       - name: Перевірка shell-скриптів (shellcheck)
         run: |
@@ -95,6 +97,7 @@ jobs:
           path: |
             build/wsm-neo-reversing.iso
             build/wsm-neo-reversing.iso.sha256
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Завантажити лог завантаження
@@ -103,6 +106,7 @@ jobs:
         with:
           name: reversing-boot-log
           path: build/boot.log
+          if-no-files-found: ignore
 
       - name: Публікація в Releases (лише на тег v*)
         if: startsWith(github.ref, 'refs/tags/v')

@@ -29,7 +29,8 @@ d/valgrind
 
 # --- архіви й образи прошивок ---
 a/squashfs-tools
-ap/p7zip
+#?ap/p7zip       # у slackware64-current відсутній (перевірено в CI 21.12.2026);
+                 # 7z для прошивок - кандидат у власні пакети, не в список
 l/lz4
 #?ap/cabextract
 #?ap/hexedit
