@@ -30,7 +30,20 @@ fi
 work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
 tar -xf "$tarball" -C "$work"
 dist="$work/fpc-$VERSION.x86_64-linux"
-[ -d "$dist" ] || { echo "ПОМИЛКА: у тарболі немає $dist" >&2; ls "$work" >&2; exit 1; }
+[ -d "$dist" ] || dist="$work"
+# Тарбол FPC плоский: усередині лежать вкладені архіви (компілятор, юніти,
+# документація), а не готові каталоги. Розпаковуємо їх усі, доки не дійдемо
+# до файлів: інакше пошук ppcx64 нічого не знаходить.
+for pass in 1 2 3; do
+  inner=$(find "$work" -type f \( -name '*.tar.gz' -o -name '*.tar.bz2' -o -name '*.tar.xz' -o -name '*.tgz' \) | head -20)
+  [ -n "$inner" ] || break
+  echo "== розпаковую вкладені архіви (прохід $pass)"
+  for a in $inner; do
+    d="${a%.tar.gz}"; d="${d%.tar.bz2}"; d="${d%.tar.xz}"; d="${d%.tgz}"
+    mkdir -p "$d"
+    tar -xf "$a" -C "$d" 2>/dev/null || true
+  done
+done
 
 pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg/install"
 
@@ -42,7 +55,8 @@ mkdir -p "$pkg/usr/bin" "$pkg/usr/lib/fpc/$VERSION"
 ppc=$(find "$dist" -type f -name 'ppcx64' | head -1)
 [ -n "$ppc" ] || ppc=$(find "$dist" -type f -name 'ppc*' | head -1)
 [ -n "$ppc" ] || { echo "ПОМИЛКА: у тарболі не знайдено компілятор ppc*" >&2
-  echo "  розклад тарболу:" >&2; find "$dist" -maxdepth 2 -type d >&2; exit 1; }
+  echo "  що є в дереві (перші 40 файлів):" >&2
+  find "$work" -type f | head -40 >&2; exit 1; }
 install -m 0755 "$ppc" "$pkg/usr/bin/$(basename "$ppc")"
 
 drv=$(find "$dist" -type f -name 'fpc' | head -1)
