@@ -25,6 +25,8 @@ JOBS=${JOBS:-$(nproc 2>/dev/null || echo 2)}
 BUILD_SYSTEM=${BUILD_SYSTEM:-auto}
 # Додаткові змінні make: NO_PYTHON=1, NO_YAML=1 тощо.
 MAKE_VARS=${MAKE_VARS:-}
+# Додаткові опції meson: -Dtests=disabled тощо.
+MESON_OPTS=${MESON_OPTS:-}
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 src="$root/build/src"
@@ -65,7 +67,8 @@ build_make() {
   make install DESTDIR="$pkg" PREFIX="$PREFIX" $MAKE_VARS
 }
 build_meson() {
-  meson setup build --prefix="$PREFIX" --buildtype=release
+  # shellcheck disable=SC2086
+  meson setup build --prefix="$PREFIX" --buildtype=release $MESON_OPTS
   ninja -C build
   DESTDIR="$pkg" ninja -C build install
 }

@@ -7,5 +7,9 @@ SRCURL="https://github.com/flashrom/flashrom/archive/refs/tags/v$VERSION.tar.gz"
 SRCSHA=-
 HOMEPAGE="https://www.flashrom.org"
 BUILD_SYSTEM="meson"
-export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM
+# Тести не збираємо: flashrom тягне вбудований cmocka, а той падає на
+# -Werror=clobbered у gcc 13+ ("variable 'rc' might be clobbered by longjmp").
+# Для пакета тести не потрібні - потрібен сам flashrom.
+MESON_OPTS="-Dtests=disabled"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM MESON_OPTS
 exec sh "$(dirname "$0")/../_template/own.SlackBuild"
