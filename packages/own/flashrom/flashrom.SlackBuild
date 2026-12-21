@@ -1,0 +1,11 @@
+#!/bin/sh
+# flashrom - читання й запис SPI/NOR/NAND-флеш на материнських платах,
+# картах і через USB-программатори (CH341A тощо). У Slackware відсутній.
+PRGNAM=flashrom
+VERSION=1.8.0
+SRCURL="https://github.com/flashrom/flashrom/archive/refs/tags/v$VERSION.tar.gz"
+SRCSHA=-
+HOMEPAGE="https://www.flashrom.org"
+BUILD_SYSTEM="meson"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM
+exec sh "$(dirname "$0")/../_template/own.SlackBuild"

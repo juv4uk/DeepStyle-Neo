@@ -47,7 +47,8 @@ jobs:
             busybox-static cpio squashfs-tools shellcheck \
             qemu-system-x86 rsync \
             build-essential meson ninja-build pkg-config \
-            zlib1g-dev flex bison
+            zlib1g-dev flex bison \
+            libpci-dev libusb-1.0-0-dev cargo
 
       - name: Перевірка shell-скриптів (shellcheck)
         run: |

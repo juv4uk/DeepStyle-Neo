@@ -33,7 +33,9 @@ sh scripts/build-iso.sh reversing                                         # об
 | **`binutils-all`** | власний пакет | `objdump-all`, `readelf-all`: ARM, MIPS, RISC-V, C-SKY; ставиться в `/opt`, не зачіпає `d/binutils` |
 | **`patchelf`** | власний пакет | правити interpreter і RPATH у чужому ELF |
 | **`ubi_reader`** | власний пакет | `ubireader_extract_images` для UBI/UBIFS |
-| **`binwalk`** | власний пакет | пошук форматів усередині блоба |
+| **`binwalk`** | власний пакет | v3 на Rust: пошук форматів усередині блоба |
+| **`flashrom`** | власний пакет | читання/запис SPI-флеш, у т.ч. через CH341A |
+| **`u-boot-tools`** | власний пакет | `mkimage`, `dumpimage`, `mkenvimage` |
 | **`mtd-utils`, `u-boot-tools`** | власні пакети | `mkimage`, `dumpimage`, робота з MTD |
 | **`ubi_reader`** | власний пакет | розбір UBI-образів NAND |
 | **`flashrom`** | власний пакет | читання й запис SPI-флеш |
@@ -156,9 +158,19 @@ sudo apt-get install squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin \
 ## Чого бракує
 
 Станом на 21.12.2026 власні пакети є для `rizin`, `dtc`, `binutils-all`,
-`patchelf` і `ubi_reader`. Решта (`binwalk`, `mtd-utils`, `u-boot-tools`,
-`flashrom`, `qemu-user-static`, `fpc`) — рецептів ще немає, тому
-`build-reversing-rootfs.sh` друкує їх у списку `НЕМАЄ:` і **не** валить збірку.
+`patchelf`, `ubi_reader`, `flashrom`, `u-boot-tools` і `binwalk`. Лишились
+`mtd-utils`, `qemu-user-static` і `fpc` — `build-reversing-rootfs.sh` друкує
+їх у списку `НЕМАЄ:` і **не** валить збірку.
+
+Чому саме ці три складніші:
+
+- `qemu-user-static` — це повна збірка QEMU (десятки хвилин і кілька гігабайт),
+  вона не влазить у бюджет одного job разом з усім іншим; правильний шлях —
+  окремий workflow і кеш;
+- `fpc` — не один `make`, а ланцюжок бутстрепу: спершу збирається компілятор
+  попередньою версією, потім RTL під кожну ціль;
+- `mtd-utils` — офіційні тарболи лежать на `git.infraroot.at`, а не на GitHub,
+  тому URL треба брати з першоджерела, а не вгадувати.
 
 Щоб зробити вимогу жорсткою (як велить філософія проєкту — «тільки перевірене
 й зібране»), запускайте з `WSM_STRICT=1` або зніміть галочку `strict` у

@@ -1,0 +1,64 @@
+#!/bin/sh
+# u-boot-tools - mkimage/dumpimage/mkenvimage з дерева U-Boot.
+#
+# Збираємо не весь U-Boot (це кросс-компіляція під десятки плат), а лише
+# хост-інструменти: tools-only_defconfig. Саме вони й потрібні, щоб розібрати
+# або зібрати образ прошивки (uImage, FIT).
+set -eu
+LC_ALL=C; export LC_ALL
+
+PRGNAM=u-boot-tools
+VERSION=${UBOOT_VERSION:-2026.10}
+BUILD=1
+TAG=${WSM_TAG:-wsm}
+ARCH=${WSM_ARCH:-x86_64}
+SRCURL="https://github.com/u-boot/u-boot/archive/refs/tags/v$VERSION.tar.gz"
+SRCSHA=${UBOOT_SHA:--}
+JOBS=${JOBS:-$(nproc 2>/dev/null || echo 2)}
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+src="$root/build/src"; dst="$root/build/own"
+mkdir -p "$src" "$dst"
+tarball="$src/u-boot-$VERSION.tar.gz"
+
+if [ ! -s "$tarball" ]; then
+  echo "== тягну $SRCURL"
+  curl -fL --retry 3 -o "$tarball.part" "$SRCURL" || { echo "ПОМИЛКА: не скачалось $SRCURL" >&2; exit 1; }
+  mv "$tarball.part" "$tarball"
+fi
+[ "$SRCSHA" = "-" ] || echo "$SRCSHA  $tarball" | sha256sum -c - >/dev/null || { echo "ПОМИЛКА: sha256" >&2; exit 1; }
+
+work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
+tar -xzf "$tarball" -C "$work" --strip-components=1
+pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg/usr/bin" "$pkg/install"
+
+cd "$work"
+# pylibfdt потребує swig, а він нам не потрібен: тільки хост-інструменти.
+make -j"$JOBS" tools-only_defconfig NO_SWT=1 >/dev/null
+make -j"$JOBS" tools-only NO_SWT=1 NO_SDL=1 >/dev/null
+
+for t in mkimage dumpimage mkenvimage; do
+  if [ -x "tools/$t" ]; then
+    install -m 0755 "tools/$t" "$pkg/usr/bin/$t"
+  else
+    echo "УВАГА: tools/$t не зібрався"
+  fi
+done
+
+{
+  echo "u-boot-tools: інструменти з дерева U-Boot"
+  echo "u-boot-tools:"
+  echo "u-boot-tools: mkimage - зібрати/розібрати uImage і FIT-образ"
+  echo "u-boot-tools: dumpimage - витягти ядро, dtb і скрипт з образу"
+  echo "u-boot-tools: mkenvimage - зібрати бінарне середовище U-Boot"
+  echo "u-boot-tools:"
+  echo "u-boot-tools: Зібрано з $SRCURL (tools-only)"
+  echo "u-boot-tools:"
+  echo "u-boot-tools"
+  echo "u-boot-tools"
+  echo "u-boot-tools"
+} > "$pkg/install/slack-desc"
+
+out="$dst/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.txz"
+( cd "$pkg" && tar -cJf "$out" --owner=0 --group=0 --numeric-owner . )
+echo "PACKAGE $out"

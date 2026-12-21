@@ -1,0 +1,54 @@
+#!/bin/sh
+# binwalk v3 - пошук форматів і архівів усередині блоба (Rust, один бінарник).
+# v3 переписаний на Rust: без Python-залежностей, швидший і безпечніший.
+set -eu
+LC_ALL=C; export LC_ALL
+
+PRGNAM=binwalk
+VERSION=${BINWALK_VERSION:-3.1.0}
+BUILD=1
+TAG=${WSM_TAG:-wsm}
+ARCH=${WSM_ARCH:-x86_64}
+SRCURL="https://github.com/ReFirmLabs/binwalk/archive/refs/tags/v$VERSION.tar.gz"
+SRCSHA=${BINWALK_SHA:--}
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+src="$root/build/src"; dst="$root/build/own"
+mkdir -p "$src" "$dst"
+tarball="$src/binwalk-$VERSION.tar.gz"
+
+if [ ! -s "$tarball" ]; then
+  echo "== тягну $SRCURL"
+  curl -fL --retry 3 -o "$tarball.part" "$SRCURL" || { echo "ПОМИЛКА: не скачалось $SRCURL" >&2; exit 1; }
+  mv "$tarball.part" "$tarball"
+fi
+[ "$SRCSHA" = "-" ] || echo "$SRCSHA  $tarball" | sha256sum -c - >/dev/null || { echo "ПОМИЛКА: sha256" >&2; exit 1; }
+
+command -v cargo >/dev/null 2>&1 || { echo "ПОМИЛКА: немає cargo (потрібен rust)" >&2; exit 1; }
+
+work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
+tar -xzf "$tarball" -C "$work" --strip-components=1
+pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg/usr/bin" "$pkg/install"
+
+cd "$work"
+echo "== cargo build --release"
+cargo build --release --locked 2>/dev/null || cargo build --release || {
+  echo "ПОМИЛКА: cargo build" >&2; exit 1; }
+install -m 0755 target/release/binwalk "$pkg/usr/bin/binwalk"
+
+{
+  echo "binwalk: пошук форматів усередині бінарних блобів"
+  echo "binwalk:"
+  echo "binwalk: v3 на Rust - один бінарник, без Python і без важких залежностей."
+  echo "binwalk: Для складних прошивок додатково є unblob (окремий пакет)."
+  echo "binwalk:"
+  echo "binwalk: Джерело: $SRCURL"
+  echo "binwalk:"
+  echo "binwalk"
+  echo "binwalk"
+  echo "binwalk"
+} > "$pkg/install/slack-desc"
+
+out="$dst/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.txz"
+( cd "$pkg" && tar -cJf "$out" --owner=0 --group=0 --numeric-owner . )
+echo "PACKAGE $out"
