@@ -62,18 +62,50 @@ mkdir -p "$idir"/bin "$idir"/sbin "$idir"/proc "$idir"/sys "$idir"/dev
 mkdir -p "$idir"/media "$idir"/lower "$idir"/upper "$idir"/newroot
 cp "$bb" "$idir/bin/busybox"
 
-# Модулі потрібні в initrd: squashfs, overlay, loop, isofs і драйвери носіїв.
-mkdir -p "$idir/lib/modules"
-if [ -d "$root/lib/modules/$kver" ]; then
-  cp -a "$root/lib/modules/$kver" "$idir/lib/modules/"
-  # Прибираємо те, що в initrd ніколи не потрібне, - інакше initrd роздувається
-  # до сотень мегабайтів і його довго вантажити з флешки.
-  for d in kernel/drivers/gpu kernel/drivers/infiniband kernel/sound \
-           kernel/drivers/media kernel/fs/nfsd kernel/net/sunrpc; do
-    rm -rf "$idir/lib/modules/$kver/$d" 2>/dev/null || true
+# Модулі для initrd. Копіювати дерево /lib/modules цілком не можна: у
+# Slackware це 77 МБ стисненого initrd, який вантажиться з флешки щоразу.
+# Тому беремо рівно ті модулі, що потрібні для Live-завантаження, і їхні
+# залежності з modules.dep.
+mkdir -p "$idir/lib/modules/$kver"
+if [ -f "$root/lib/modules/$kver/modules.dep" ]; then
+  depfile="$root/lib/modules/$kver/modules.dep"
+  # Підсистеми: squashfs/overlay/loop для кореня, isofs+cdrom+sr_mod для
+  # носія, ahci/ata/libata/sd_mod/usb-storage/nvme/virtio для дисків,
+  # ext4+jbd2+crc для встановлення на диск, xz/zstd/lz4/lzo для стиснення.
+  want='squashfs|overlay|loop|isofs|sr_mod|cdrom|ahci|ata_piix|ata_generic|libata|sd_mod|usb-storage|uas|xhci|ehci|ohci|usbcore|nvme|virtio|ext4|jbd2|mbcache|crc32c|zstd|lz4|lzo|xz|deflate'
+  list="$out/initrd-modules.txt"
+  # shellcheck disable=SC2086
+  # Шаблон шукаємо ТІЛЬКИ в імені модуля (до двокрапки), а не в усьому рядку:
+  # інакше drm.ko потрапляє в initrd лише тому, що в його залежностях згадано
+  # libata. Залежності після двокрапки додаємо завжди - вони потрібні.
+  awk -v pat="$want" '
+    {
+      n = split($0, a, " ")
+      key = a[1]; sub(/:$/, "", key)
+      if (key ~ pat) { print key; for (i = 2; i <= n; i++) print a[i] }
+    }
+  ' "$depfile" | grep '\.ko' | sort -u > "$list"
+  copied=0
+  while IFS= read -r m; do
+    src="$root/lib/modules/$kver/$m"
+    [ -f "$src" ] || continue
+    mkdir -p "$idir/lib/modules/$kver/$(dirname "$m")"
+    cp "$src" "$idir/lib/modules/$kver/$m"
+    copied=$((copied + 1))
+  done < "$list"
+  echo "== модулів у initrd: $copied (з $(grep -c '\.ko' "$depfile" || echo '?') у дереві)"
+  # Індекси потрібні modprobe: без modules.dep він не знайде шлях до .ko.
+  for f in modules.dep modules.alias modules.builtin; do
+    [ -f "$root/lib/modules/$kver/$f" ] && cp "$root/lib/modules/$kver/$f" "$idir/lib/modules/$kver/"
   done
+  if [ "$copied" -lt 20 ]; then
+    echo "УВАГА: вибралось лише $copied модулів — беру дерево цілком (надійніше)"
+    rm -rf "$idir/lib/modules/$kver"
+    cp -a "$root/lib/modules/$kver" "$idir/lib/modules/"
+  fi
 else
-  echo "ПОПЕРЕДЖЕННЯ: у дереві немає модулів $kver - overlay може не завантажитись" >&2
+  echo "ПОПЕРЕДЖЕННЯ: немає modules.dep — копіюю дерево модулів цілком" >&2
+  cp -a "$root/lib/modules/$kver" "$idir/lib/modules/"
 fi
 
 cat > "$idir/init" <<'INIT'

@@ -30,6 +30,9 @@ sh scripts/build-iso.sh reversing                                         # об
 | **`objdump-all`** | власний пакет | `binutils` з `--enable-targets=all`: x86-64, ARM, MIPS, RISC-V, C-SKY |
 | **`rizin`** | власний пакет | консольний реверс-фреймворк, без Java |
 | **`dtc`** | власний пакет | Device Tree: без нього `.dtb` — просто блоб |
+| **`binutils-all`** | власний пакет | `objdump-all`, `readelf-all`: ARM, MIPS, RISC-V, C-SKY; ставиться в `/opt`, не зачіпає `d/binutils` |
+| **`patchelf`** | власний пакет | правити interpreter і RPATH у чужому ELF |
+| **`ubi_reader`** | власний пакет | `ubireader_extract_images` для UBI/UBIFS |
 | **`binwalk`** | власний пакет | пошук форматів усередині блоба |
 | **`mtd-utils`, `u-boot-tools`** | власні пакети | `mkimage`, `dumpimage`, робота з MTD |
 | **`ubi_reader`** | власний пакет | розбір UBI-образів NAND |
@@ -152,10 +155,10 @@ sudo apt-get install squashfs-tools xorriso grub-pc-bin grub-efi-amd64-bin \
 
 ## Чого бракує
 
-Станом на 21.12.2026 власні пакети є для `rizin` і `dtc`. Решта (`binutils-all`,
-`binwalk`, `mtd-utils`, `u-boot-tools`, `ubi_reader`, `flashrom`,
-`qemu-user-static`, `fpc`) — рецептів ще немає, тому `build-reversing-rootfs.sh`
-друкує їх у списку `НЕМАЄ:` і **не** валить збірку.
+Станом на 21.12.2026 власні пакети є для `rizin`, `dtc`, `binutils-all`,
+`patchelf` і `ubi_reader`. Решта (`binwalk`, `mtd-utils`, `u-boot-tools`,
+`flashrom`, `qemu-user-static`, `fpc`) — рецептів ще немає, тому
+`build-reversing-rootfs.sh` друкує їх у списку `НЕМАЄ:` і **не** валить збірку.
 
 Щоб зробити вимогу жорсткою (як велить філософія проєкту — «тільки перевірене
 й зібране»), запускайте з `WSM_STRICT=1` або зніміть галочку `strict` у
@@ -166,11 +169,14 @@ workflow. Тоді образ не збереться, поки кожен ін�
 
 ## Ризики
 
-- **Ядро.** Використовується `kernel-generic` зі Slackware: у ньому squashfs,
-  overlay і loop — модулі, тому вони мусять бути в initrd. Скрипт копіює
-  `/lib/modules/<версія>` і прибирає звідти gpu/sound/media, щоб initrd не ріс
-  до сотень мегабайтів. Якщо колись з'явиться власне ядро — міняється один
-  рядок.
+- **Ядро й initrd.** Використовується `kernel-generic` зі Slackware: squashfs,
+  overlay і loop у ньому — модулі, тому вони мусять бути в initrd. Скрипт не
+  копіює `/lib/modules` деревом (це давало initrd на 77 МБ), а вибирає модулі
+  з `modules.dep` за підсистемами (squashfs, overlay, loop, isofs, cdrom,
+  ahci/libata, sd_mod, usb-storage, nvme, virtio, ext4, zstd/lz4/xz) разом із
+  залежностями. Якщо вибралось менше 20 модулів — падає назад на повне дерево,
+  щоб не зібрати незавантажуваний образ. Якщо колись з'явиться власне ядро —
+  міняється один рядок.
 - **Пам'ять.** Overlay живе в tmpfs, тобто в RAM, і це головне обмеження
   профілю: на 128 МБ образ не завантажиться взагалі, на 2 ГБ працює, але
   велике розпакування прошивки може вичерпати tmpfs. Пункт меню з `debug`

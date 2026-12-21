@@ -1,0 +1,89 @@
+#!/bin/sh
+# binutils з --enable-targets=all: objdump/readelf бачать x86_64, i386, ARM,
+# aarch64, MIPS, RISC-V, C-SKY, PowerPC, S390, BPF та інші.
+#
+# Материнський d/binutils зібраний БЕЗ цього прапорця, тому його objdump
+# знає лише x86_64/i386. Правило проєкту - не патчити материнські пакети,
+# тому ставимо ДРУГИЙ binutils у /opt/binutils-all і даємо обгортки
+# objdump-all / readelf-all / nm-all у /usr/local/bin. Файли d/binutils
+# не перезаписуються.
+set -eu
+LC_ALL=C; export LC_ALL
+
+PRGNAM=binutils-all
+VERSION=${BINUTILS_VERSION:-2.44}
+BUILD=1
+TAG=${WSM_TAG:-wsm}
+ARCH=${WSM_ARCH:-x86_64}
+PREFIX=/opt/binutils-all
+SRCURL="https://ftp.gnu.org/gnu/binutils/binutils-$VERSION.tar.xz"
+SRCSHA=${BINUTILS_SHA:--}
+JOBS=${JOBS:-$(nproc 2>/dev/null || echo 2)}
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+src="$root/build/src"; dst="$root/build/own"
+mkdir -p "$src" "$dst"
+tarball="$src/binutils-$VERSION.tar.xz"
+
+if [ ! -s "$tarball" ]; then
+  echo "== тягну $SRCURL"
+  curl -fL --retry 3 -o "$tarball.part" "$SRCURL" || { echo "ПОМИЛКА: не скачалось $SRCURL" >&2; exit 1; }
+  mv "$tarball.part" "$tarball"
+fi
+if [ "$SRCSHA" != "-" ] && [ -n "$SRCSHA" ]; then
+  echo "$SRCSHA  $tarball" | sha256sum -c - >/dev/null || { echo "ПОМИЛКА: sha256" >&2; exit 1; }
+else
+  echo "УВАГА: sha256 не заданий для $(basename "$tarball")"
+fi
+
+work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
+tar -xJf "$tarball" -C "$work" --strip-components=1
+pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg"
+
+cd "$work"
+# gdb, gold, gprofng і симулятор не потрібні: вони подвоюють час збірки,
+# а задача цього пакета - мультиархітектурний objdump/readelf/nm.
+./configure \
+  --prefix="$PREFIX" \
+  --enable-targets=all \
+  --enable-64-bit-bfd \
+  --disable-werror \
+  --disable-nls \
+  --disable-gdb \
+  --disable-gold \
+  --disable-gprofng \
+  --disable-sim \
+  --disable-ld >/dev/null
+
+make -j"$JOBS" all-binutils all-gas all-ld >/dev/null
+make install-binutils install-gas install-ld DESTDIR="$pkg" >/dev/null
+rm -rf "$pkg$PREFIX/share/info" "$pkg$PREFIX/share/locale"
+
+# Обгортки в /usr/local/bin: саме вони й перевіряються в профілі.
+mkdir -p "$pkg/usr/local/bin"
+for t in objdump readelf nm strings size; do
+  cat > "$pkg/usr/local/bin/$t-all" <<WRAP
+#!/bin/sh
+exec $PREFIX/bin/$t "\$@"
+WRAP
+  chmod 0755 "$pkg/usr/local/bin/$t-all"
+done
+
+mkdir -p "$pkg/install"
+{
+  echo "binutils-all: binutils з --enable-targets=all"
+  echo "binutils-all:"
+  echo "binutils-all: objdump/readelf для ARM, MIPS, RISC-V, C-SKY та інших."
+  echo "binutils-all: Ставиться в $PREFIX і не зачіпає d/binutils."
+  echo "binutils-all: Виклик: objdump-all, readelf-all, nm-all."
+  echo "binutils-all:"
+  echo "binutils-all: Джерело: $SRCURL"
+  echo "binutils-all:"
+  echo "binutils-all"
+  echo "binutils-all"
+  echo "binutils-all"
+} > "$pkg/install/slack-desc"
+
+out="$dst/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.txz"
+( cd "$pkg" && tar -cJf "$out" --owner=0 --group=0 --numeric-owner . )
+echo "PACKAGE $out"

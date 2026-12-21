@@ -1,0 +1,11 @@
+#!/bin/sh
+# patchelf - правити interpreter і RPATH/NEEDED у ELF. У Slackware відсутній.
+# Потрібен постійно: чужий бінарник майже завжди хоче інший ld.so, ніж у нас.
+PRGNAM=patchelf
+VERSION=0.18.0
+SRCURL="https://github.com/NixOS/patchelf/releases/download/$VERSION/patchelf-$VERSION.tar.bz2"
+SRCSHA=-
+HOMEPAGE="https://github.com/NixOS/patchelf"
+BUILD_SYSTEM="configure"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM
+exec sh "$(dirname "$0")/../_template/own.SlackBuild"

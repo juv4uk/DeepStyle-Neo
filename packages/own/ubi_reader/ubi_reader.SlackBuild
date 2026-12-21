@@ -1,0 +1,38 @@
+#!/bin/sh
+# ubi_reader - розбір UBI/UBIFS-образів NAND. Чистий Python, тому ставиться
+# через pip у --root, без окремого дерева збірки.
+set -eu
+LC_ALL=C; export LC_ALL
+
+PRGNAM=ubi_reader
+VERSION=${UBI_READER_VERSION:-0.8.5}
+BUILD=1
+TAG=${WSM_TAG:-wsm}
+ARCH=${WSM_ARCH:-x86_64}
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+dst="$root/build/own"; mkdir -p "$dst"
+pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg"
+
+echo "== pip install ubi_reader==$VERSION"
+python3 -m pip install --quiet --no-cache-dir --root "$pkg" --prefix /usr \
+  "ubi_reader==$VERSION" || { echo "ПОМИЛКА: pip не поставив ubi_reader" >&2; exit 1; }
+
+mkdir -p "$pkg/install"
+{
+  echo "ubi_reader: розбір UBI та UBIFS-образів NAND"
+  echo "ubi_reader:"
+  echo "ubi_reader: ubireader_extract_images, ubireader_extract_files,"
+  echo "ubi_reader: ubireader_display_info, ubireader_utils_info."
+  echo "ubi_reader: Чистий Python, залежностей від системних бібліотек немає."
+  echo "ubi_reader:"
+  echo "ubi_reader: Джерело: PyPI, ubi_reader==$VERSION"
+  echo "ubi_reader:"
+  echo "ubi_reader"
+  echo "ubi_reader"
+  echo "ubi_reader"
+} > "$pkg/install/slack-desc"
+
+out="$dst/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.txz"
+( cd "$pkg" && tar -cJf "$out" --owner=0 --group=0 --numeric-owner . )
+echo "PACKAGE $out"

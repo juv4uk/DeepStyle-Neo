@@ -186,7 +186,10 @@ check_tool() {
   missing=$((missing + 1)); return 1
 }
 
-check_tool "binutils (мультиарх)"   objdump-all objdump || true
+# Тільки objdump-all: звичайний objdump приходить із d/binutils і бачить
+# лише x86_64. Якщо перевіряти його, профіль «мультиарх» звітує про успіх,
+# не маючи жодної підтримки ARM.
+check_tool "binutils-all (мультиарх)" objdump-all || true
 check_tool "readelf"                readelf      || true
 check_tool "gdb-multiarch"          gdb-multiarch gdb || true
 check_tool "file"                   file         || true
