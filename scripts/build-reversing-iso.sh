@@ -160,7 +160,7 @@ set timeout=10
 set default=0
 
 menuentry "WSM-Neo Reversing: Live (у пам'яті)" {
-    linux /boot/vmlinuz console=tty0 console=ttyS0,115200 quiet
+    linux /boot/vmlinuz console=tty0 console=ttyS0,115200
     initrd /boot/initrd.gz
 }
 menuentry "WSM-Neo Reversing: Live, докладний вивід" {

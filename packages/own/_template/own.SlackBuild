@@ -19,6 +19,12 @@ HOMEPAGE=${HOMEPAGE:-}
 SRCURL=${SRCURL:?потрібен SRCURL}
 SRCSHA=${SRCSHA:--}
 JOBS=${JOBS:-$(nproc 2>/dev/null || echo 2)}
+# auto - як є (configure, потім meson, потім make); make/meson/configure -
+# примусово. Потрібно там, де в дереві лежить і meson.build, і Makefile,
+# але канонічна збірка - саме Makefile (наприклад dtc).
+BUILD_SYSTEM=${BUILD_SYSTEM:-auto}
+# Додаткові змінні make: NO_PYTHON=1, NO_YAML=1 тощо.
+MAKE_VARS=${MAKE_VARS:-}
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
 src="$root/build/src"
@@ -52,21 +58,37 @@ esac
 rm -rf "$pkg"; mkdir -p "$pkg"
 cd "$work"
 
-if [ -x ./configure ]; then
-  ./configure --prefix="$PREFIX"
-  make -j"$JOBS"
-  make DESTDIR="$pkg" install
-elif [ -f meson.build ]; then
+build_make() {
+  # shellcheck disable=SC2086
+  make -j"$JOBS" PREFIX="$PREFIX" $MAKE_VARS
+  # shellcheck disable=SC2086
+  make install DESTDIR="$pkg" PREFIX="$PREFIX" $MAKE_VARS
+}
+build_meson() {
   meson setup build --prefix="$PREFIX" --buildtype=release
   ninja -C build
   DESTDIR="$pkg" ninja -C build install
-elif [ -f Makefile ] || [ -f makefile ]; then
-  make -j"$JOBS" PREFIX="$PREFIX"
-  make install DESTDIR="$pkg" PREFIX="$PREFIX"
-else
-  echo "ПОМИЛКА: не знаю, як збирати $PRGNAM (немає configure/meson/Makefile)" >&2
-  exit 1
-fi
+}
+build_configure() {
+  ./configure --prefix="$PREFIX"
+  make -j"$JOBS"
+  make DESTDIR="$pkg" install
+}
+
+case $BUILD_SYSTEM in
+  make)      build_make ;;
+  meson)     build_meson ;;
+  configure) build_configure ;;
+  auto)
+    if [ -x ./configure ]; then build_configure
+    elif [ -f meson.build ]; then build_meson
+    elif [ -f Makefile ] || [ -f makefile ]; then build_make
+    else
+      echo "ПОМИЛКА: не знаю, як збирати $PRGNAM (немає configure/meson/Makefile)" >&2
+      exit 1
+    fi ;;
+  *) echo "ПОМИЛКА: невідомий BUILD_SYSTEM=$BUILD_SYSTEM" >&2; exit 1 ;;
+esac
 
 find "$pkg" -name '*.la' -delete 2>/dev/null || true
 

@@ -3,9 +3,15 @@
 # У Slackware відсутній; для розбору прошивок вбудованих систем потрібен
 # постійно: без нього .dtb - це двійковий блоб без сенсу.
 PRGNAM=dtc
-VERSION=1.7.0
-SRCURL="https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-$VERSION.tar.gz"
+VERSION=1.8.1
+# Тег v1.8.1 у дзеркалі dgibson/dtc (перевірено 21.12.2026). Снапшот
+# git.kernel.org має іншу схему імені (dtc-v<тег>.tar.gz), тому не вгадуємо.
+SRCURL="https://github.com/dgibson/dtc/archive/refs/tags/v$VERSION.tar.gz"
 SRCSHA=-
 HOMEPAGE="https://git.kernel.org/pub/scm/utils/dtc/dtc.git"
-export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE
+# Канонічна збірка dtc - Makefile, хоч у дереві є й meson.build.
+BUILD_SYSTEM="make"
+# pylibfdt потребує swig, yaml - libyaml; для dtc/dtdiff/dtb-* вони не потрібні.
+MAKE_VARS="NO_PYTHON=1 NO_YAML=1"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM MAKE_VARS
 exec sh "$(dirname "$0")/../_template/own.SlackBuild"
