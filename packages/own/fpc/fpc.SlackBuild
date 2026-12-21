@@ -34,18 +34,49 @@ dist="$work/fpc-$VERSION.x86_64-linux"
 
 pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg/install"
 
-# Компілятор і утиліти
+# Розклад у тарболі FPC не такий, як здається: у 3.2.2 немає ні base/, ні
+# звичного bin/ з fpc. Тому не припускаємо структуру, а шукаємо за вмістом:
+# компілятор ppcx64, драйвер fpc і каталог units.
 mkdir -p "$pkg/usr/bin" "$pkg/usr/lib/fpc/$VERSION"
-for b in "$dist"/bin/*; do
-  [ -f "$b" ] && install -m 0755 "$b" "$pkg/usr/bin/$(basename "$b")"
+
+ppc=$(find "$dist" -type f -name 'ppcx64' | head -1)
+[ -n "$ppc" ] || ppc=$(find "$dist" -type f -name 'ppc*' | head -1)
+[ -n "$ppc" ] || { echo "ПОМИЛКА: у тарболі не знайдено компілятор ppc*" >&2
+  echo "  розклад тарболу:" >&2; find "$dist" -maxdepth 2 -type d >&2; exit 1; }
+install -m 0755 "$ppc" "$pkg/usr/bin/$(basename "$ppc")"
+
+drv=$(find "$dist" -type f -name 'fpc' | head -1)
+if [ -n "$drv" ]; then
+  install -m 0755 "$drv" "$pkg/usr/bin/fpc"
+else
+  # Драйвера немає - робимо свій: він лише викликає компілятор.
+  cat > "$pkg/usr/bin/fpc" <<DRV
+#!/bin/sh
+exec /usr/bin/$(basename "$ppc") "\$@"
+DRV
+  chmod 0755 "$pkg/usr/bin/fpc"
+fi
+
+units=$(find "$dist" -type d -name units | head -1)
+if [ -n "$units" ]; then
+  mkdir -p "$pkg/usr/lib/fpc/$VERSION/units"
+  cp -a "$units/." "$pkg/usr/lib/fpc/$VERSION/units/"
+else
+  echo "УВАГА: у тарболі не знайдено каталогу units - зібрати нічого не вийде" >&2
+fi
+
+# Утиліти (fpcmake, h2pas тощо), якщо є.
+for b in fpcmake h2pas ppudump ppumove; do
+  src_b=$(find "$dist" -type f -name "$b" | head -1)
+  [ -n "$src_b" ] && install -m 0755 "$src_b" "$pkg/usr/bin/$b"
 done
 
-# Юніти RTL і пакетів
-if [ -d "$dist/base" ]; then
-  cp -a "$dist/base/." "$pkg/usr/lib/fpc/$VERSION/"
-else
-  echo "УВАГА: у тарболі немає base/ - юнітів не буде" >&2
-fi
+# Перевірка: без цих двох пакет безглуздий, і краще впасти тут, ніж тихо
+# поставити в образ порожній каталог.
+for need in fpc "$(basename "$ppc")"; do
+  [ -x "$pkg/usr/bin/$need" ] || { echo "ПОМИЛКА: у пакеті немає usr/bin/$need" >&2; exit 1; }
+done
+echo "== fpc: встановлено $(ls "$pkg/usr/bin" | tr '\n' ' ')"
 
 # Конфіг: без нього fpc не знайде юнітів і не збере навіть hello.
 mkdir -p "$pkg/etc"
