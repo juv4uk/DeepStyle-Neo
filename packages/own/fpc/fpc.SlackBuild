@@ -31,17 +31,26 @@ work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
 tar -xf "$tarball" -C "$work"
 dist="$work/fpc-$VERSION.x86_64-linux"
 [ -d "$dist" ] || dist="$work"
-# Тарбол FPC плоский: усередині лежать вкладені архіви (компілятор, юніти,
-# документація), а не готові каталоги. Розпаковуємо їх усі, доки не дійдемо
-# до файлів: інакше пошук ppcx64 нічого не знаходить.
+# Тарбол FPC має такий розклад (перевірено в CI):
+#   fpc-3.2.2.x86_64-linux/
+#     binary.x86_64-linux.tar   <- компілятор і юніти, ЗВИЧАЙНИЙ .tar
+#     doc-pdf.tar.gz            <- документація, нам не потрібна
+#     install.sh, demo/
+# Тому розпаковуємо вкладені архіви, і обов'язково включаємо голий .tar:
+# саме на ньому попередня версія й спіткнулась.
 for pass in 1 2 3; do
-  inner=$(find "$work" -type f \( -name '*.tar.gz' -o -name '*.tar.bz2' -o -name '*.tar.xz' -o -name '*.tgz' \) | head -20)
+  inner=$(find "$work" -type f \
+    \( -name '*.tar' -o -name '*.tar.gz' -o -name '*.tar.bz2' \
+       -o -name '*.tar.xz' -o -name '*.tgz' \) \
+    ! -name 'doc-*' ! -name '*.done' | head -20)
   [ -n "$inner" ] || break
   echo "== розпаковую вкладені архіви (прохід $pass)"
   for a in $inner; do
-    d="${a%.tar.gz}"; d="${d%.tar.bz2}"; d="${d%.tar.xz}"; d="${d%.tgz}"
+    d="${a%.tar.gz}"; d="${d%.tar.bz2}"; d="${d%.tar.xz}"; d="${d%.tgz}"; d="${d%.tar}"
     mkdir -p "$d"
     tar -xf "$a" -C "$d" 2>/dev/null || true
+    # Позначаємо оброблений архів, щоб не розпаковувати його на кожному проході.
+    mv "$a" "$a.done" 2>/dev/null || true
   done
 done
 
