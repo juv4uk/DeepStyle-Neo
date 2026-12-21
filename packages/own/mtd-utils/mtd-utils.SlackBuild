@@ -1,0 +1,17 @@
+#!/bin/sh
+# mtd-utils - nanddump, nandwrite, flash_erase, mkfs.jffs2, mkfs.ubifs,
+# ubiattach, ubiformat та інші. Робота з NAND/NOR і UBI-образами прошивок.
+#
+# Офіційні тарболи лежать на ftp.infradead.org; беремо HTTP-дзеркало
+# infraroot.at, бо ftp у CI недоступний (перевірено 21.12.2026).
+PRGNAM=mtd-utils
+VERSION=${MTD_UTILS_VERSION:-2.3.1}
+SRCURL="https://infraroot.at/pub/mtd/mtd-utils-$VERSION.tar.bz2"
+SRCSHA=${MTD_UTILS_SHA:--}
+HOMEPAGE="http://www.linux-mtd.infradead.org"
+BUILD_SYSTEM="configure"
+# selinux і crypto-перевірки не потрібні: зайві залежності без користі
+# для розбору образів.
+MAKE_VARS=""
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE BUILD_SYSTEM MAKE_VARS
+exec sh "$(dirname "$0")/../_template/own.SlackBuild"

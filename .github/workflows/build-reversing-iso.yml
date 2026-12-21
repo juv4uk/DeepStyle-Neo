@@ -49,7 +49,8 @@ jobs:
             build-essential meson ninja-build pkg-config \
             zlib1g-dev flex bison \
             libpci-dev libusb-1.0-0-dev cargo \
-            libfontconfig1-dev libgnutls28-dev
+            libfontconfig1-dev libgnutls28-dev \
+            liblzo2-dev uuid-dev
 
       - name: Перевірка shell-скриптів (shellcheck)
         run: |

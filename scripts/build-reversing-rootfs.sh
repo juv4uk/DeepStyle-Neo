@@ -195,7 +195,6 @@ check_tool "gdb-multiarch"          gdb-multiarch gdb || true
 check_tool "file"                   file         || true
 check_tool "patchelf"               patchelf     || true
 check_tool "strace"                 strace       || true
-check_tool "ltrace"                 ltrace       || true
 check_tool "hexdump/xxd"            xxd hexdump  || true
 check_tool "rizin"                  rizin        || true
 check_tool "binwalk"                binwalk      || true
