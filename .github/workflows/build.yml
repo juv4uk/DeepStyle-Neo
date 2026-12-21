@@ -89,3 +89,43 @@ jobs:
         with:
           name: base-manifest
           path: build/manifest.txt
+
+  # Профіль реверс-інжинірингу: база + добавка, окреме дерево й архів для WSL.
+  # Навмисно окремий job, а не крок у base: профіль не має ламати збірку образу,
+  # а збірка образу не має чекати на нього.
+  reversing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Дерево базових пакетів і профілю
+        run: |
+          sh scripts/fetch-base.sh
+          WSM_APPEND=1 WSM_LIST=packages/reversing.list sh scripts/fetch-base.sh
+
+      - name: Кореневе дерево профілю
+        run: sh scripts/build-rootfs.sh
+
+      - name: Залежності профілю
+        run: sh scripts/check-deps.sh
+
+      - name: Архів для WSL
+        run: sh scripts/build-wsl.sh
+
+      - name: Підсумок профілю
+        if: always()
+        run: |
+          [ -f build/manifest.txt ] && echo "пакетів: $(wc -l < build/manifest.txt)" || true
+          [ -f build/wsm-neo-wsl.tar.gz ] && ls -lh build/wsm-neo-wsl.tar.gz || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wsm-neo-wsl
+          path: build/wsm-neo-wsl.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reversing-manifest
+          path: build/manifest.txt

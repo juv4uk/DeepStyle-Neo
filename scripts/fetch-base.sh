@@ -3,18 +3,23 @@
 #
 # Робить три речі й нічого більше:
 #   1. тягне PACKAGES.TXT материнського дерева;
-#   2. звіряє з ним packages/base.list (жодної назви «на віру»);
+#   2. звіряє з ним список пакетів (жодної назви «на віру»);
 #   3. качає рівно ті пакети, що у списку, у build/tree/<серія>/ і пише
 #      build/manifest.txt з розміром і sha256 кожного.
 #
-# Використання: sh scripts/fetch-base.sh [дзеркало]
+# Використання: sh scripts/fetch-base.sh [дзеркало] [список]
+#   список      - тека/файл зі списком, типово packages/base.list
+#   WSM_LIST    - те саме через змінну середовища
+#   WSM_APPEND=1 - дописати в build/manifest.txt, а не почати його заново;
+#                  так профіль додається до бази, а не замінює її
 set -eu
 LC_ALL=C; export LC_ALL
 
 mirror=${1:-${WSM_MIRROR:-https://mirrors.slackware.com/slackware/slackware64-current}}
 out=${WSM_OUT:-build}
 
-[ -f packages/base.list ] || { echo "ПОМИЛКА: немає packages/base.list" >&2; exit 2; }
+list=${2:-${WSM_LIST:-packages/base.list}}
+[ -f "$list" ] || { echo "ПОМИЛКА: немає $list" >&2; exit 2; }
 
 mkdir -p "$out"
 echo "== дзеркало: $mirror"
@@ -27,9 +32,30 @@ checksums="$out/CHECKSUMS.md5"
 curl -fsSL "$mirror/CHECKSUMS.md5" -o "$checksums" 2>/dev/null || : > "$checksums"
 
 echo "== звірка списку"
-sh scripts/check-packages.sh "$out/PACKAGES.TXT" packages/base.list
+sh scripts/check-packages.sh "$out/PACKAGES.TXT" "$list"
 
-: > "$out/manifest.txt"
+# WSM_APPEND=1 - профіль поверх бази: маніфест дописуємо, а не чистимо.
+prev=0
+if [ "${WSM_APPEND:-0}" = 1 ]; then
+  [ -f "$out/manifest.txt" ] || : > "$out/manifest.txt"
+  prev=$(wc -l < "$out/manifest.txt" | tr -d ' ')
+  prev=${prev:-0}
+  echo "== дописую в $out/manifest.txt (профіль: $list, уже $prev рядків)"
+else
+  : > "$out/manifest.txt"
+fi
+# Додає рядок у маніфест, оновлюючи на місці, якщо такий пакет уже є.
+# Порядок рядків зберігається: маніфест задає порядок розпакування, і
+# переставляти glibc-solibs у кінець лише тому, що прогін був повторний, не можна.
+manifest_add() {
+  awk -F'\t' -v OFS='\t' \
+      -v s="$1" -v f="$2" -v sz="$3" -v sum="$4" '
+    { if ($1 == s && $2 == f) { print s, f, sz, sum; found = 1 } else print }
+    END { if (!found) print s, f, sz, sum }
+  ' "$out/manifest.txt" > "$out/manifest.txt.new"
+  mv "$out/manifest.txt.new" "$out/manifest.txt"
+}
+
 missing=0
 got=0
 while IFS= read -r line; do
@@ -66,7 +92,7 @@ while IFS= read -r line; do
     # інакше облік розходиться зі списком.
     size=$(wc -c < "$out/tree/$series/$file" | tr -d ' ')
     sum=$(sha256sum "$out/tree/$series/$file" | cut -d' ' -f1)
-    printf '%s\t%s\t%s\t%s\n' "$series" "$file" "$size" "$sum" >> "$out/manifest.txt"
+    manifest_add "$series" "$file" "$size" "$sum"
     got=$((got + 1)); continue
   fi
 
@@ -93,12 +119,19 @@ while IFS= read -r line; do
   fi
   size=$(wc -c < "$out/tree/$series/$file" | tr -d ' ')
   sum=$(sha256sum "$out/tree/$series/$file" | cut -d' ' -f1)
-  printf '%s\t%s\t%s\t%s\n' "$series" "$file" "$size" "$sum" >> "$out/manifest.txt"
+  manifest_add "$series" "$file" "$size" "$sum"
   got=$((got + 1))
-done < packages/base.list
+done < "$list"
 
 lines=$(wc -l < "$out/manifest.txt" | tr -d ' ')
-echo "FETCH_BASE packages=$got missing=$missing manifest=$lines"
+echo "FETCH_BASE list=$list packages=$got missing=$missing manifest=$lines"
 [ "$missing" -eq 0 ] || exit 1
-[ "$lines" -eq "$got" ] || {
+# Інваріант маніфесту: кожен пакет рівно один раз, і жодного рядка не загублено.
+# Арифметику "рядків == скільки скачав цей прогін" тут тримати не можна: при
+# WSM_APPEND=1 у маніфесті лежать і рядки попередніх прогонів.
+uniq_lines=$(cut -f1,2 "$out/manifest.txt" | sort -u | wc -l | tr -d ' ')
+[ "$lines" -eq "$uniq_lines" ] || {
+  echo "ПОМИЛКА: у маніфесті $lines рядків, унікальних $uniq_lines (дублікати)" >&2
+  exit 1; }
+[ "$lines" -ge "$got" ] || {
   echo "ПОМИЛКА: у маніфесті $lines рядків на $got пакетів" >&2; exit 1; }

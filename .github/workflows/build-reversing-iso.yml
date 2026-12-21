@@ -1,0 +1,118 @@
+name: build-reversing-iso
+
+# Окремий workflow від build.yml: базовий образ і реверс-профіль збираються
+# незалежно, щоб падіння одного не блокувало інший.
+
+on:
+  workflow_dispatch:
+    inputs:
+      strict:
+        description: 'Падати, якщо якогось інструмента реверсу немає'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/**'
+      - 'packages/**'
+      - '.github/workflows/build-reversing-iso.yml'
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # Раннер ubuntu-latest везе близько 14 ГБ зайнятого: .NET, Android SDK,
+      # Haskell, CodeQL. Для squashfs на 1-2 ГБ і ISO це зайве - прибираємо.
+      - name: Звільнити місце на диску
+        run: |
+          echo "== до:"; df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+                      /opt/hostedtoolcache/CodeQL /usr/local/share/boost \
+                      "$AGENT_TOOLSDIRECTORY" 2>/dev/null || true
+          sudo apt-get clean
+          echo "== після:"; df -h /
+
+      - name: Інструменти збірки
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq \
+            xorriso mtools grub-pc-bin grub-efi-amd64-bin \
+            busybox-static cpio squashfs-tools shellcheck \
+            qemu-system-x86 rsync
+
+      - name: Перевірка shell-скриптів (shellcheck)
+        run: |
+          # -S warning: помилки й попередження валять збірку, стилістичні
+          # зауваження (SC2086 тощо) - ні, інакше шум заглушить справжнє.
+          find scripts packages/own -name '*.sh' -o -name '*.SlackBuild' \
+            | sort | tee /tmp/scripts.txt
+          shellcheck -S warning -s sh $(cat /tmp/scripts.txt)
+
+      - name: Дерево пакетів - база і профіль реверсу
+        run: |
+          sh scripts/fetch-base.sh
+          WSM_APPEND=1 WSM_LIST=packages/reversing.list sh scripts/fetch-base.sh
+
+      - name: Власні пакети (чого немає в Slackware)
+        run: sh scripts/build-own-packages.sh
+
+      - name: Кореневе дерево профілю
+        env:
+          WSM_STRICT: ${{ inputs.strict && '1' || '0' }}
+        run: sh scripts/build-reversing-rootfs.sh
+
+      - name: ISO (squashfs + overlay, BIOS + UEFI)
+        run: sh scripts/build-iso.sh reversing
+
+      - name: Контрольна сума
+        run: |
+          cd build
+          sha256sum wsm-neo-reversing.iso > wsm-neo-reversing.iso.sha256
+          cat wsm-neo-reversing.iso.sha256
+
+      - name: Перевірка завантаження в QEMU
+        run: sh scripts/boot-test.sh build/wsm-neo-reversing.iso
+
+      - name: Підсумок
+        if: always()
+        run: |
+          ls -lh build/*.iso build/*.sha256 2>/dev/null || true
+          [ -f build/manifest.txt ] && echo "пакетів у маніфесті: $(wc -l < build/manifest.txt)" || true
+          [ -d build/reversing-rootfs ] && du -sh build/reversing-rootfs || true
+
+      - name: Завантажити ISO в артефакти
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wsm-neo-reversing-iso
+          path: |
+            build/wsm-neo-reversing.iso
+            build/wsm-neo-reversing.iso.sha256
+          retention-days: 30
+
+      - name: Завантажити лог завантаження
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reversing-boot-log
+          path: build/boot.log
+
+      - name: Публікація в Releases (лише на тег v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 \
+            || gh release create "$GITHUB_REF_NAME" \
+                 --title "$GITHUB_REF_NAME" \
+                 --notes "WSM-Neo Reversing ISO. Перевірено в CI: ядро стартує, squashfs монтується, overlayfs накладається, керування передається init."
+          gh release upload "$GITHUB_REF_NAME" \
+            build/wsm-neo-reversing.iso \
+            build/wsm-neo-reversing.iso.sha256 --clobber

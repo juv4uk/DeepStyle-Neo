@@ -1,0 +1,10 @@
+#!/bin/sh
+# rizin - консольний фреймворк реверс-інжинірингу на C. Без Java, без GUI.
+# Декомпілятор (rz-ghidra) ставиться окремим пакетом поверх.
+PRGNAM=rizin
+VERSION=0.7.4
+SRCURL="https://github.com/rizinorg/rizin/releases/download/v$VERSION/rizin-src-v$VERSION.tar.gz"
+SRCSHA=-
+HOMEPAGE="https://rizin.re"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE
+exec sh "$(dirname "$0")/../_template/own.SlackBuild"

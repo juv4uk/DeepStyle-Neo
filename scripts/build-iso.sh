@@ -7,8 +7,25 @@
 #
 # Чого не робить: не ставить систему на диск, не має інсталятора, не
 # претендує на робочу стільницю. Мета одна - щоб образ завантажився до консолі.
+#
+# Профіль: sh scripts/build-iso.sh [base|reversing]
+#   base      (типово) - цей самий образ: корінь розсипаний по ISO;
+#   reversing - делегується scripts/build-reversing-iso.sh: squashfs + overlay,
+#               гібридне завантаження BIOS/UEFI, інсталятор на диску.
 set -eu
 LC_ALL=C; export LC_ALL
+
+profile=base
+for arg in "$@"; do
+  case $arg in
+    base|reversing) profile=$arg ;;
+    *) echo "ПОМИЛКА: невідомий профіль '$arg' (base|reversing)" >&2; exit 2 ;;
+  esac
+done
+
+if [ "$profile" = reversing ]; then
+  exec sh scripts/build-reversing-iso.sh
+fi
 
 out=${WSM_OUT:-build}
 root="$out/rootfs"

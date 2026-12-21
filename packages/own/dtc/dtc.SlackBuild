@@ -1,0 +1,11 @@
+#!/bin/sh
+# dtc - компілятор/декомпілятор Device Tree.
+# У Slackware відсутній; для розбору прошивок вбудованих систем потрібен
+# постійно: без нього .dtb - це двійковий блоб без сенсу.
+PRGNAM=dtc
+VERSION=1.7.0
+SRCURL="https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-$VERSION.tar.gz"
+SRCSHA=-
+HOMEPAGE="https://git.kernel.org/pub/scm/utils/dtc/dtc.git"
+export PRGNAM VERSION SRCURL SRCSHA HOMEPAGE
+exec sh "$(dirname "$0")/../_template/own.SlackBuild"

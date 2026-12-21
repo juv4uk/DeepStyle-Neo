@@ -1,0 +1,42 @@
+# Профіль «реверс-інжиніринг»: добавка до packages/base.list.
+#
+# Це не список замість базового, а саме добавка. Збірка робиться двома прогонами:
+#
+#   sh scripts/fetch-base.sh
+#   WSM_APPEND=1 WSM_LIST=packages/reversing.list sh scripts/fetch-base.sh
+#   sh scripts/build-rootfs.sh && sh scripts/check-deps.sh
+#
+# Про позначку «#?» (перевірено на scripts/fetch-base.sh):
+#   рядок з «#?» check-packages.sh показує як незвірений, але fetch-base.sh
+#   його НЕ качає взагалі. Тобто «#?» - це «ще не вирішено», а не «качати
+#   навмання». Ставимо її тільки там, де назва під питанням.
+#
+# Усі назви нижче написані з пам'яті: під час написання файлу мережі до
+# дзеркала не було. Тому перший прогін - це не «збірка», а звірка:
+#   * missing=  - назви немає в дереві або вона в іншій серії;
+#   * unverified= - рядки з «#?».
+# Правило проєкту - до першої збірки missing мусить бути 0.
+#
+# ЧОГО ТУТ НЕМАЄ І ЧОМУ: binutils з --enable-targets=all, rizin, rz-ghidra,
+# qemu-user, mtd-utils, u-boot-tools, dtc, ubi_reader, binwalk, unblob у
+# Slackware або відсутні, або зібрані інакше. Це наші власні пакети, а не
+# рядки в цьому списку - докладно в docs/REVERSING.md.
+
+# --- базовий аналіз бінарників ---
+d/gdb
+d/strace
+d/valgrind
+
+# --- архіви й образи прошивок ---
+a/squashfs-tools
+ap/p7zip
+l/lz4
+#?ap/cabextract
+#?ap/hexedit
+
+# --- збірка власних інструментів у самій системі ---
+d/git
+
+# --- під питанням: у Slackware може не бути зовсім ---
+#?d/qemu
+#?d/ltrace

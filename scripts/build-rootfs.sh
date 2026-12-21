@@ -25,7 +25,7 @@ manifest="$out/manifest.txt"
 count=0
 absent=0
 scripts=0
-while IFS="$(printf '\t')" read -r series file size sum; do
+while IFS="$(printf '\t')" read -r series file size _; do
   [ -n "${file:-}" ] || continue
   pkg="$tree/$series/$file"
   if [ ! -f "$pkg" ]; then
