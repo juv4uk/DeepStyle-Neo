@@ -1,0 +1,76 @@
+#!/bin/sh
+# fpc - Free Pascal. Пакет збирається з ОФІЦІЙНИХ бінарників проєкту, а не з
+# джерел: повний бутстреп компілятора - це ланцюжок на кілька годин, а
+# офіційна збірка для x86_64-linux і є той самий компілятор.
+#
+# install.sh із тарболу не використовуємо: він інтерактивний і пише в /etc
+# навпростець. Розкладаємо файли самі - так видно, що саме ставиться.
+set -eu
+LC_ALL=C; export LC_ALL
+
+PRGNAM=fpc
+VERSION=${FPC_VERSION:-3.2.2}
+BUILD=1
+TAG=${WSM_TAG:-wsm}
+ARCH=${WSM_ARCH:-x86_64}
+SRCURL="https://downloads.sourceforge.net/project/freepascal/Linux/$VERSION/fpc-$VERSION.x86_64-linux.tar"
+
+root=$(cd "$(dirname "$0")/../../.." && pwd)
+src="$root/build/src"; dst="$root/build/own"
+mkdir -p "$src" "$dst"
+tarball="$src/fpc-$VERSION.x86_64-linux.tar"
+
+if [ ! -s "$tarball" ]; then
+  echo "== тягну $SRCURL"
+  curl -fL --retry 3 --max-time 600 -o "$tarball.part" "$SRCURL" \
+    || { echo "ПОМИЛКА: не скачалось (SourceForge може вимагати інший URL)" >&2; exit 1; }
+  mv "$tarball.part" "$tarball"
+fi
+
+work="$root/build/tmp/$PRGNAM"; rm -rf "$work"; mkdir -p "$work"
+tar -xf "$tarball" -C "$work"
+dist="$work/fpc-$VERSION.x86_64-linux"
+[ -d "$dist" ] || { echo "ПОМИЛКА: у тарболі немає $dist" >&2; ls "$work" >&2; exit 1; }
+
+pkg="$root/build/pkg/$PRGNAM"; rm -rf "$pkg"; mkdir -p "$pkg/install"
+
+# Компілятор і утиліти
+mkdir -p "$pkg/usr/bin" "$pkg/usr/lib/fpc/$VERSION"
+for b in "$dist"/bin/*; do
+  [ -f "$b" ] && install -m 0755 "$b" "$pkg/usr/bin/$(basename "$b")"
+done
+
+# Юніти RTL і пакетів
+if [ -d "$dist/base" ]; then
+  cp -a "$dist/base/." "$pkg/usr/lib/fpc/$VERSION/"
+else
+  echo "УВАГА: у тарболі немає base/ - юнітів не буде" >&2
+fi
+
+# Конфіг: без нього fpc не знайде юнітів і не збере навіть hello.
+mkdir -p "$pkg/etc"
+cat > "$pkg/etc/fpc.cfg" <<'CFG'
+# /etc/fpc.cfg - конфіг Free Pascal у WSM-Neo.
+-Fu/usr/lib/fpc/$fpctarget/*
+-Fu/usr/lib/fpc/$fpctarget/rtl
+-Fu/usr/lib/fpc/3.2.2/units/$fpctarget/*
+-Fu/usr/lib/fpc/3.2.2/units/$fpctarget/rtl
+CFG
+
+{
+  echo "fpc: компілятор Free Pascal"
+  echo "fpc:"
+  echo "fpc: Зібрано з офіційних бінарників проєкту Free Pascal $VERSION"
+  echo "fpc: (не з джерел: бутстреп компілятора - окрема задача на години)."
+  echo "fpc: Юніти RTL у /usr/lib/fpc/$VERSION, конфіг /etc/fpc.cfg."
+  echo "fpc:"
+  echo "fpc: Джерело: $SRCURL"
+  echo "fpc:"
+  echo "fpc"
+  echo "fpc"
+  echo "fpc"
+} > "$pkg/install/slack-desc"
+
+out="$dst/$PRGNAM-$VERSION-$ARCH-$BUILD$TAG.txz"
+( cd "$pkg" && tar -cJf "$out" --owner=0 --group=0 --numeric-owner . )
+echo "PACKAGE $out"

@@ -50,7 +50,7 @@ jobs:
             zlib1g-dev flex bison \
             libpci-dev libusb-1.0-0-dev cargo \
             libfontconfig1-dev libgnutls28-dev \
-            liblzo2-dev uuid-dev
+            liblzo2-dev uuid-dev libglib2.0-dev
 
       - name: Перевірка shell-скриптів (shellcheck)
         run: |

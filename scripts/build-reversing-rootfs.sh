@@ -115,7 +115,11 @@ cat > "$root/etc/rc.d/rc.wsm-binfmt" <<'BINF'
 [ -d /proc/sys/fs/binfmt_misc ] || exit 0
 reg() {
   arch=$1; magic=$2; mask=$3
+  # Спершу статичний (працює і в chroot), потім звичайний: наш пакет
+  # qemu-user збирається динамічним, бо статичний QEMU вимагає статичного
+  # glib, якого в Ubuntu немає.
   q=/usr/bin/qemu-$arch-static
+  [ -x "$q" ] || q=/usr/bin/qemu-$arch
   [ -x "$q" ] || return 0
   [ -e "/proc/sys/fs/binfmt_misc/qemu-$arch" ] && return 0
   printf ':qemu-%s:M::%s:%s:%s:CF' "$arch" "$magic" "$mask" "$q" \
@@ -204,7 +208,7 @@ check_tool "u-boot-tools"           mkimage dumpimage || true
 check_tool "dtc"                    dtc          || true
 check_tool "ubi_reader"             ubireader_extract_images || true
 check_tool "flashrom"               flashrom     || true
-check_tool "qemu-user-static"       qemu-arm-static qemu-aarch64-static || true
+check_tool "qemu-user"              qemu-arm qemu-arm-static || true
 check_tool "fpc"                    fpc          || true
 check_tool "gcc/make"               gcc make     || true
 
