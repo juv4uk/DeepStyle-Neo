@@ -59,7 +59,10 @@ CONF
 # gzip, не xz: wsl --import не читає .tar.xz (перевірено на документації й на
 # практиці; .tar.zst теж не варто - не всі збірки wsl.exe його знають).
 rm -f "$dst"
-tar -czf "$dst" -C "$stage" --numeric-owner .
+# Деякі службові файли (dbus-daemon-launch-helper) не читаються тим, хто збирає.
+find "$stage" -type f ! -perm -u+r -exec chmod u+r {} +
+# Власник у архіві - root, а не той, хто збирав: інакше setuid веде в нікуди.
+tar -czf "$dst" -C "$stage" --numeric-owner --owner=0 --group=0 .
 
 rm -rf "$stage"
 
