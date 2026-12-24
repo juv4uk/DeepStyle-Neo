@@ -12,7 +12,7 @@ list=packages/deps.list
 curl -fsSL "$mirror/slackware64/MANIFEST.bz2" -o "$out/MANIFEST.bz2"
 # Індекс «файл бібліотеки <TAB> серія/пакет».
 bzcat "$out/MANIFEST.bz2" | awk '
-  /Package:/ { n = $NF; sub(/^\.\/slackware64\//, "", n); sub(/\.t[gbx]z$/, "", n)
+  /Package:/ { n = $NF; sub(/^\.\//, "", n); sub(/^slackware64\//, "", n); sub(/\.t[gbx]z$/, "", n)
                sub(/-[^-]*-[^-]*-[^-]*$/, "", n); pkg = n; next }
   /\.so/     { f = $6; sub(/.*\//, "", f); if (pkg != "") print f "\t" pkg }
 ' > "$out/libindex.tsv"
