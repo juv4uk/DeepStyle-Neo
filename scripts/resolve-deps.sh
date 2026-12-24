@@ -28,6 +28,11 @@ while ! sh scripts/check-deps.sh > "$out/check-deps.log"; do
     found=$(awk -F'\t' -v n="$need" '$1 == n || index($1, n ".") == 1 {print $2}' "$out/libindex.tsv" | sort -u)
     best=$(printf '%s\n' "$found" | grep -v 'aaa_libraries' | head -1)
     [ -n "$best" ] || best=$(printf '%s\n' "$found" | head -1)
+    if [ -z "$best" ]; then
+      # Інший номер soname у файлі (посилання створює doinst.sh): за основою назви.
+      stem=${need%%.so*}.so
+      best=$(awk -F'\t' -v n="$stem" 'index($1, n ".") == 1 || $1 == n {print $2}' "$out/libindex.tsv" | grep -v 'aaa_libraries' | sort -u | head -1)
+    fi
     if [ -z "$best" ]; then echo "НЕМАЄ В ДЕРЕВІ SLACKWARE: $need"; continue; fi
     grep -qxF "$best" packages/base.list packages/reversing.list "$list" 2>/dev/null \
       || echo "$best" >> "$out/new.list"
@@ -36,7 +41,8 @@ while ! sh scripts/check-deps.sh > "$out/check-deps.log"; do
   [ -s "$out/new.list" ] || { echo "ПОМИЛКА: нових пакетів нема, а бібліотек бракує"; cat "$out/check-deps.log"; exit 1; }
   echo "== коло $round: +$(wc -l < "$out/new.list") пакетів"
   cat "$out/new.list" >> "$list"
-  WSM_APPEND=1 WSM_LIST="$list" sh scripts/fetch-base.sh >/dev/null
+  WSM_APPEND=1 WSM_LIST="$list" sh scripts/fetch-base.sh > "$out/fetch.log" 2>&1 \
+    || { grep -v '^СЕРІЯ' "$out/fetch.log" | tail -30; exit 1; }
   sh scripts/build-rootfs.sh >/dev/null
 done
 echo "== зійшлося; packages/deps.list:"
