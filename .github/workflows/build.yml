@@ -18,7 +18,6 @@ jobs:
       - name: Дерево базових пакетів
         run: |
           sh scripts/fetch-base.sh
-          WSM_APPEND=1 WSM_LIST=packages/deps.list sh scripts/fetch-base.sh
 
       - name: Діагностика назв (завжди)
         if: always()
