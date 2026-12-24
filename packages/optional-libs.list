@@ -1,0 +1,10 @@
+# Бібліотеки, яких Slackware не везе зовсім: їх ставить лише власник
+# комерційного синтезатора мовлення. Потрібні тільки модулям speech-dispatcher
+# (sd_voxin, sd_baratinoo, sd_kali), без них решта системи працює.
+libvoxin.so
+libbaratinoo.so
+libKali.so
+libKTrans.so
+libKParle.so
+libKGlobal.so
+libKAnalyse.so

@@ -33,6 +33,11 @@ while ! sh scripts/check-deps.sh > "$out/check-deps.log"; do
       stem=${need%%.so*}.so
       best=$(awk -F'\t' -v n="$stem" 'index($1, n ".") == 1 || $1 == n {print $2}' "$out/libindex.tsv" | grep -v 'aaa_libraries' | sort -u | head -1)
     fi
+    if [ -z "$best" ]; then
+      # Файл зветься інакше, ніж soname: libelf-0.197.so, libXaw7.so.7, libopenblasp-r0.3.so.
+      base=$(printf '%s' "${need%%.so*}" | sed 's/+/[+]/g')
+      best=$(awk -F'\t' -v re="^$base([0-9]+|p)?(-r?[0-9.]+)?[.]so" '$1 ~ re {print $2}' "$out/libindex.tsv" | grep -v 'aaa_libraries' | sort -u | head -1)
+    fi
     if [ -z "$best" ]; then echo "НЕМАЄ В ДЕРЕВІ SLACKWARE: $need"; continue; fi
     grep -qxF "$best" packages/base.list packages/reversing.list "$list" 2>/dev/null \
       || echo "$best" >> "$out/new.list"

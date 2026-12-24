@@ -42,8 +42,8 @@ elf=$(printf '\177ELF')
 
 # Прохід 2: для кожного ELF - його NEEDED, і чи є власник.
 find "$root" -type f \( -perm -u+x -o -name '*.so*' -o -name '*.ko*' \) -exec sh -c '
-  root=$1; idx=$2; elf=$3; res=$4
-  shift 4
+  root=$1; idx=$2; elf=$3; res=$4; opt=$5
+  shift 5
   for f do
     [ "$(head -c 4 "$f" 2>/dev/null)" = "$elf" ] || continue
     echo "ELF" >> "$res/count"
@@ -62,10 +62,22 @@ find "$root" -type f \( -perm -u+x -o -name '*.so*' -o -name '*.ko*' \) -exec sh
       [ "$found" = 1 ] && continue
       # Поряд із самим файлом (RUNPATH $ORIGIN: модулі gconv і подібні).
       [ -e "${f%/*}/$need" ] && continue
+      # Власні теки самого ELF (RPATH/RUNPATH): pulseaudio, elogind, libproxy.
+      for d in $(readelf -d "$f" 2>/dev/null | sed -n "s/.*(R[UNPATH]*).*\[\(.*\)\].*/\1/p" | tr ":" " "); do
+        case $d in
+          \$ORIGIN*) d=${f%/*}${d#\$ORIGIN} ;;
+          \$\{ORIGIN\}*) d=${f%/*}${d#\$\{ORIGIN\}} ;;
+          *) d=$root$d ;;
+        esac
+        [ -e "$d/$need" ] && { found=1; break; }
+      done
+      [ "$found" = 1 ] && continue
+      # Явно названі необовʼязкові бібліотеки (packages/optional-libs.list).
+      grep -qxF "$need" "$opt" 2>/dev/null && continue
       printf "ВІДСУТНЄ: %-30s потрібне для %s\n" "$need" "${f#$root}"
       echo "MISS" >> "$res/miss"
     done
-  done' sh "$root" "$tmp/sonames" "$elf" "$tmp" {} + 2>/dev/null || true
+  done' sh "$root" "$tmp/sonames" "$elf" "$tmp" "${0%/*}/../packages/optional-libs.list" {} + 2>/dev/null || true
 
 checked=$(wc -l < "$tmp/count" 2>/dev/null | tr -d ' ' || echo 0)
 miss=$(wc -l < "$tmp/miss" 2>/dev/null | tr -d ' ' || echo 0)
