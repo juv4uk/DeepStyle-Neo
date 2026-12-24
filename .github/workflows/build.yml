@@ -16,7 +16,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Дерево базових пакетів
-        run: sh scripts/fetch-base.sh
+        run: |
+          sh scripts/fetch-base.sh
+          WSM_APPEND=1 WSM_LIST=packages/deps.list sh scripts/fetch-base.sh
 
       - name: Діагностика назв (завжди)
         if: always()
@@ -28,6 +30,11 @@ jobs:
 
       - name: Кореневе дерево
         run: sh scripts/build-rootfs.sh
+
+      - name: Базар у дереві (пакетний менеджер, сховище /bazar)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+          sh scripts/build-bazar.sh
 
       - name: Інструменти образу
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xorriso mtools grub-pc-bin grub-efi-amd64-bin busybox-static cpio
@@ -102,9 +109,15 @@ jobs:
         run: |
           sh scripts/fetch-base.sh
           WSM_APPEND=1 WSM_LIST=packages/reversing.list sh scripts/fetch-base.sh
+          WSM_APPEND=1 WSM_LIST=packages/deps.list sh scripts/fetch-base.sh
 
       - name: Кореневе дерево профілю
         run: sh scripts/build-rootfs.sh
+
+      - name: Базар у дереві (пакетний менеджер, сховище /bazar)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fpc
+          sh scripts/build-bazar.sh
 
       - name: Залежності профілю
         run: sh scripts/check-deps.sh
