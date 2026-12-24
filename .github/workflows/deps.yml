@@ -1,0 +1,28 @@
+# Ручний запуск: знайти пакети під бракуючі бібліотеки. Нічого не комітить.
+name: deps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/resolve-deps.sh', '.github/workflows/deps.yml']
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Дерево базових пакетів і профілю
+        run: |
+          sh scripts/fetch-base.sh >/dev/null
+          WSM_APPEND=1 WSM_LIST=packages/reversing.list sh scripts/fetch-base.sh >/dev/null
+          WSM_APPEND=1 WSM_LIST=packages/deps.list sh scripts/fetch-base.sh >/dev/null
+          sh scripts/build-rootfs.sh >/dev/null
+      - name: Підібрати пакети
+        run: sh scripts/resolve-deps.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deps-list
+          path: packages/deps.list

@@ -60,6 +60,8 @@ find "$root" -type f \( -perm -u+x -o -name '*.so*' -o -name '*.ko*' \) -exec sh
         [ -e "$root/$d/$need" ] && { found=1; break; }
       done
       [ "$found" = 1 ] && continue
+      # Поряд із самим файлом (RUNPATH $ORIGIN: модулі gconv і подібні).
+      [ -e "${f%/*}/$need" ] && continue
       printf "ВІДСУТНЄ: %-30s потрібне для %s\n" "$need" "${f#$root}"
       echo "MISS" >> "$res/miss"
     done

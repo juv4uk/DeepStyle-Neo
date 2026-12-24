@@ -68,11 +68,13 @@ while IFS= read -r line; do
   # повне ім'я файла беремо з PACKAGES.TXT: там версія й архітектура
   # Шукаємо пакет у всьому дереві, без прив'язки до серії: якщо пакет
   # переїхав в іншу серію, список про це не знає, а дерево знає.
+  # "+" у назвах (gtk+3) не має ставати оператором регулярного виразу.
+  name_re=$(printf '%s' "$name" | sed 's/+/[+]/g')
   path=""
   if [ -s "$checksums" ]; then
     # Після імені мусить іти цифра: інакше "sysvinit" ловить sysvinit-scripts,
     # а "bash" - bash-completion, і в дерево їде не той пакет.
-    path=$(grep -oE "\./slackware64/[^/]*/$name-[0-9][^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
+    path=$(grep -oE "\./slackware64/[^/]*/$name_re-[0-9][^/]*\.t[gbx]z\$" "$checksums" 2>/dev/null \
       | sort -u | tail -1)
   fi
   if [ -n "$path" ]; then
@@ -83,7 +85,7 @@ while IFS= read -r line; do
       series=$real_series
     fi
   else
-    file=$(awk -v n="$name-" '/^PACKAGE NAME:/{f=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
+    file=$(awk -v n="$name_re-" '/^PACKAGE NAME:/{f=$3} f ~ ("^" n) {print f; exit}' "$out/PACKAGES.TXT")
   fi
   [ -n "${file:-}" ] || { echo "ПРОПУСК (немає у дереві): $pkg"; missing=$((missing + 1)); continue; }
   mkdir -p "$out/tree/$series"
@@ -104,7 +106,7 @@ while IFS= read -r line; do
     if [ ! -f "$index" ]; then
       curl -fsSL "$mirror/slackware64/$series/" -o "$index" 2>/dev/null || : > "$index"
     fi
-    real=$(grep -o "$name-[^\"<>]*\.t[gbx]z" "$index" 2>/dev/null | sort -u | tail -1)
+    real=$(grep -o "$name_re-[^\"<>]*\.t[gbx]z" "$index" 2>/dev/null | sort -u | tail -1)
     if [ -n "${real:-}" ] && [ "$real" != "$file" ]; then
       echo "ІНДЕКС: $file -> $real (у PACKAGES.TXT застаріла назва)"
       file=$real
