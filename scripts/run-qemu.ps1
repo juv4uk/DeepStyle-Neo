@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: LicenseRef-VOLNOSTI
+﻿# SPDX-License-Identifier: LicenseRef-VOLNOSTI
 #
 # Запуск образу WSM-Neo у QEMU на машині, близькій до заліза власника.
 # Профіль той самий, що в wsm-desktop/kernel/run-qemu.ps1:
