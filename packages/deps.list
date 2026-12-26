@@ -168,7 +168,9 @@ l/qt5
 l/qt6
 l/simdutf
 l/spirv-llvm-translator
+l/talloc
 l/tdb
+l/tevent
 n/cyrus-sasl
 n/gnutls
 n/gpgmepp
